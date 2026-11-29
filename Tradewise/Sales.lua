@@ -233,7 +233,7 @@ function Sales.ScanInbox()
   local pats = mailPatterns()
   local added, used = 0, {}
   for i = 1, GetInboxNumItems() do
-    local _, _, sender, subject, money, _, daysLeft = GetInboxHeaderInfo(i)
+    local _, _, _, subject, money, _, daysLeft = GetInboxHeaderInfo(i)
     if subject and daysLeft then
       local sent = time() - (MAIL_DAYS - daysLeft) * DAY
       for kind, pat in pairs(pats) do

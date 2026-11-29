@@ -1,0 +1,3 @@
+-- Craft or Sell is now Tradewise.
+-- This stub only exists so WoW loads the old CraftOrSellDB saved variable; Tradewise
+-- (which lists CraftOrSell as an optional dependency) copies it into TradewiseDB on first load.

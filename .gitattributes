@@ -1,0 +1,15 @@
+* text=auto eol=lf
+# Windows scripts are kept byte-for-byte with CRLF endings
+*.bat -text
+*.ps1 -text
+*.png binary
+*.blp binary
+*.tga binary
+
+# Keep dev-only files out of `git archive` exports
+/.github export-ignore
+/tests export-ignore
+/scripts export-ignore
+/.luacheckrc export-ignore
+/.pkgmeta export-ignore
+/.editorconfig export-ignore

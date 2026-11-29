@@ -2,7 +2,7 @@
 -- plus an entry in the addon menu by the minimap.
 -- Uses the game's own settings list when the client has it, and a simple
 -- panel of checkboxes and -/+ buttons when it doesn't.
-local ADDON, ns = ...
+local _, ns = ...
 local Options = {}
 ns.Options = Options
 
