@@ -107,8 +107,10 @@ local function candles(itemID)
   return ok and cs or {}
 end
 
--- Per-day craft value vs mats value for one craft, carrying each reagent's last
--- known price forward over days it wasn't scanned.
+-- Per-day craft value vs mats value for one craft, carrying each price forward over
+-- days it wasn't scanned, for at most MAX_CARRY days: past that the day has no margin
+-- rather than one set by a price from weeks ago.
+local MAX_CARRY = 3
 local function marginSeries(r)
   local keep = 1 - ns.db.cut
   local out = {}
@@ -120,7 +122,7 @@ local function marginSeries(r)
     else
       local byDay = {}
       for _, c in ipairs(candles(rg.itemID)) do byDay[c.day] = c.l end
-      table.insert(reagentDays, { need = rg.need, byDay = byDay, last = nil })
+      table.insert(reagentDays, { need = rg.need, byDay = byDay, last = nil, lastDay = nil })
     end
   end
   local days = {}
@@ -129,15 +131,15 @@ local function marginSeries(r)
   days = {}
   for d in pairs(out) do table.insert(days, d) end
   table.sort(days)
-  local series, lastOut = {}, nil
+  local series, lastOut, lastOutDay = {}, nil, nil
   for _, d in ipairs(days) do
-    if out[d] then lastOut = out[d] end
+    if out[d] then lastOut, lastOutDay = out[d], d end
     local mats, complete = 0, true
     for _, rd in ipairs(reagentDays) do
-      if rd.byDay[d] then rd.last = rd.byDay[d] end
-      if rd.last then mats = mats + rd.need * rd.last else complete = false end
+      if rd.byDay[d] then rd.last, rd.lastDay = rd.byDay[d], d end
+      if rd.last and d - rd.lastDay <= MAX_CARRY then mats = mats + rd.need * rd.last else complete = false end
     end
-    if lastOut and complete then
+    if lastOut and d - lastOutDay <= MAX_CARRY and complete then
       table.insert(series, { day = d, craft = lastOut * (r.yield or 1) * keep - vendorCost, mats = mats * keep })
     end
   end
@@ -428,13 +430,11 @@ local function drawWeekdays(itemID)
       a and a.days and (", have " .. a.days) or "")))
     return
   end
-  win.weekNote:SetText(color("a58a55", "USUAL PRICE BY WEEKDAY"))
+  win.weekNote:SetText(color("a58a55", "USUAL PRICE BY WEEKDAY") ..
+    (a.significant and "" or color(DIM, "  (no clear pattern: within day-to-day noise)")))
   win.weekZero:Show()
-  local best
-  for wd = 1, 7 do
-    local d = a.weekdays[wd]
-    if d and (not best or d.ratio > a.weekdays[best].ratio) then best = wd end
-  end
+  -- the best day is highlighted only when the shuffle test says the pattern is real
+  local best = a.significant and a.best or nil
   for wd = 1, 7 do
     local cell, d = win.week[wd], a.weekdays[wd]
     if d then
@@ -483,7 +483,9 @@ local function drawMovers(r, first)
       local lo, hi = math.huge, -math.huge
       for _, c in ipairs(pts) do lo = math.min(lo, c.l); hi = math.max(hi, c.l) end
       if hi - lo < 1 then hi = lo + 1 end
-      local ch = (pts[#pts].l / pts[1].l - 1) * 100
+      local lows = {}
+      for _, c in ipairs(pts) do table.insert(lows, c.l) end
+      local ch = (ns.Trends.Change(lows) or 0) * 100
       local good = (e.isOut and ch > 0) or (not e.isOut and ch < 0)
       local flat = math.abs(ch) < 1
       local col = flat and { 0.65, 0.61, 0.53 } or (good and UP or DOWN)
@@ -521,7 +523,7 @@ local function drawRanked(itemID)
   table.sort(order, function(x, y) return a.weekdays[x].ratio > a.weekdays[y].ratio end)
   for i, wd in ipairs(order) do
     local cell, pct = win.rank[i], (a.weekdays[wd].ratio - 1) * 100
-    local isBest = i == 1
+    local isBest = i == 1 and a.significant
     cell.bg:SetColorTexture(isBest and 0.17 or 0.1, isBest and 0.29 or 0.08, isBest and 0.18 or 0.055, 1)
     cell:SetOutlineColor(isBest and UP[1] or 0.23, isBest and UP[2] or 0.18, isBest and UP[3] or 0.11, 1)
     cell.text:SetText((isBest and color("ffd100", i .. ". " .. WEEKDAYS[wd]) or color("d9ceb0", i .. ". " .. WEEKDAYS[wd])) ..
@@ -529,7 +531,7 @@ local function drawRanked(itemID)
     cell:Show()
   end
   local best = order[1]
-  if #order >= 2 and a.weekdays[best].ratio > 1.02 then
+  if #order >= 2 and a.significant and a.best == best then
     local before = best == 1 and 7 or best - 1
     win.rankNote:SetText(color("8f866f", ("Prices peak on %s: post on %s evening to catch the %s buyers."):format(
       WEEKDAYS[best], WEEKDAYS[before], WEEKDAYS[best])))
@@ -590,8 +592,21 @@ local function drawMargin(r, first, range)
   if math.abs(avg) > 0 and math.abs(p - avg) > math.abs(avg) * 0.1 then
     mood = "   " .. (p > avg and color("4fdc85", "better than usual") or color("ef5a4f", "worse than usual"))
   end
+  -- risk: a margin that swings by more than it earns (mean / standard deviation under
+  -- 0.5) is profitable today mostly by luck
+  local profits = {}
+  for _, s in ipairs(inRange) do table.insert(profits, s.profit) end
+  local risk = ns.Trends.MarginRisk(profits)
+  local steadiness = ""
+  if risk and risk.days >= 5 and risk.ratio then
+    if risk.mean > 0 and risk.ratio < 0.5 then
+      steadiness = "   " .. color("f0a43a", "risky: swings more than it earns")
+    elseif risk.mean > 0 and risk.ratio >= 1 then
+      steadiness = "   " .. color("4fdc85", "steady")
+    end
+  end
   win.heroSub:SetText(color("c2bba8", when .. "   paid off on ") .. color("f3ead2", ("%d of %d days"):format(paid, #inRange)) ..
-    color("c2bba8", "   average " .. signed(avg)) .. mood)
+    color("c2bba8", "   average " .. signed(avg)) .. mood .. steadiness)
 
   local describe = function(day)
     local s = byDay[day or last.day]

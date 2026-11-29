@@ -32,6 +32,13 @@ function Queue.Clear()
   ns.Fire("REFRESH")
 end
 
+-- Items a craft is sure to make. A recipe that makes 1-2 averages 1.5, but planning on
+-- 1.5 can leave you short; plan on the minimum (recipes saved before this was recorded
+-- fall back to the average).
+function Queue.SureYield(r)
+  return r.yieldMin or r.yield or 1
+end
+
 local function stockOf(itemID)
   return ns.Inventory.Count(itemID) + ((ns.Sales and ns.Sales.Listed(itemID)) or 0)
 end
@@ -44,7 +51,7 @@ function Queue.RestockNeed(id)
   if not (r and r.outItemID) then return 0 end
   local short = target - stockOf(r.outItemID)
   if short <= 0 then return 0 end
-  return math.ceil(short / (r.yield or 1))
+  return math.ceil(short / Queue.SureYield(r))
 end
 
 function Queue.Planned(id) return Queue.Count(id) + Queue.RestockNeed(id) end
@@ -57,11 +64,22 @@ local function recipeFor(itemID)
   end
 end
 
+-- What one unit costs to buy: a vendor's price (or the price you typed for it, as
+-- everywhere else), else the auction price. What a vendor pays you for an item is a
+-- floor on its value, not something you can buy it for, so that counts as no price.
+function Queue.BuyPrice(itemID)
+  local vendor = ns.Prices.VendorBuy(itemID)
+  if vendor then return ns.db.overrides[itemID] or vendor end
+  local price, source = ns.Prices.Get(itemID)
+  if source == "vendorsell" then return nil end
+  return price
+end
+
 -- Cost to make one of an item by buying its mats, or nil when a price is missing.
 local function makeCost(r)
   local cost = 0
   for _, rg in ipairs(r.reagents) do
-    local p = ns.Prices.VendorBuy(rg.itemID) or (ns.Prices.Get(rg.itemID))
+    local p = Queue.BuyPrice(rg.itemID)
     if not p then return nil end
     cost = cost + p * rg.need
   end
@@ -108,12 +126,12 @@ function Queue.Plan()
     if depth < MAX_DEPTH then
       local id, r = recipeFor(itemID)
       if id then
-        local price = ns.Prices.Get(itemID)
+        local price = Queue.BuyPrice(itemID)
         local mc = makeCost(r)
         if (price == nil and mc ~= nil) or (mc ~= nil and price ~= nil and mc < price) then
-          local n = math.ceil(short / (r.yield or 1))
+          local n = math.ceil(short / Queue.SureYield(r))
           craft(id, r, n, depth, true)
-          avail[itemID] = have(itemID) + n * (r.yield or 1) - short -- leftovers from the yield
+          avail[itemID] = have(itemID) + n * Queue.SureYield(r) - short -- leftovers from the yield
           return
         end
       end
@@ -138,7 +156,7 @@ function Queue.Plan()
 
   local cost, unpriced = 0, 0
   for _, b in ipairs(shop) do
-    b.price = b.vendor and ns.Prices.VendorBuy(b.itemID) or (ns.Prices.Get(b.itemID))
+    b.price = Queue.BuyPrice(b.itemID)
     if b.price then cost = cost + b.price * b.qty else unpriced = unpriced + 1 end
   end
   return sorted, shop, math.floor(cost + 0.5), unpriced

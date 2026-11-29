@@ -47,7 +47,11 @@ local pts = {}
 for d = 1, 30 do table.insert(pts, { day = d, price = 100 }) end
 pts[15].price = 2000   -- one silly day
 local avg, used = G.Average(pts, 30, 30)
-ok("outlier day ignored", avg == 100 and used == 29, tostring(avg) .. " " .. tostring(used))
+ok("outlier day ignored", avg == 100 and used == 30, tostring(avg) .. " " .. tostring(used))
+pts[3].price, pts[9].price, pts[21].price = 250, 250, 250 -- odd days at 2.5x, inside the old 3x filter
+avg = G.Average(pts, 30, 30)
+ok("odd days at 2.5x don't pull the typical price up", avg == 100, avg)
+pts[3].price, pts[9].price, pts[21].price = 100, 100, 100
 avg, used = G.Average(pts, 7, 30)
 ok("window keeps the last 7 days", used == 7, used)
 ok("no data", G.Average({}, 30, 30) == nil)

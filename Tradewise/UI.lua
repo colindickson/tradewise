@@ -192,7 +192,9 @@ local function drawSpark(row, itemID, isVendor)
   for _, c in ipairs(cs) do
     table.insert(pts, { (c.day - first) / math.max(1, last - first) * 70, 2 + (c.l - lo) / (hi - lo) * 18 })
   end
-  local change = cs[#cs].l / cs[1].l - 1
+  local lows = {}
+  for _, c in ipairs(cs) do table.insert(lows, c.l) end
+  local change = ns.Trends.Change(lows) or 0
   local up = change >= 0
   if polyline(row.spark, row.sparkLines, pts, up and 0.43 or 0.94, up and 0.92 or 0.48, up and 0.58 or 0.42, 1, 1.5) > 0 then
     row.sparkFlat:Hide()
@@ -950,17 +952,23 @@ refresh = function()
   if #res.missing > 0 then table.insert(notes, color(WARN, "A reagent has no price: type one in (click its price box).")) end
   if stale or ns.Prices.IsStale(res.outSource, res.outAge) then table.insert(notes, "Orange prices are over " .. ns.db.staleDays .. " days old.") end
   if res.outSource == "vendorsell" then table.insert(notes, "Crafted item has no AH price: using what a vendor pays (no AH cut).") end
+  if res.realized then
+    table.insert(notes, ("Sells for = %d%% of the auction price: what your last %d sales actually fetched."):format(
+      math.floor(res.realized * 100 + 0.5), res.realizedN or 0))
+  end
   local est = false
   for _, row in ipairs(res.rows) do if row.estimate then est = true end end
   if est then table.insert(notes, "Vendor prices marked \"estimate\" are replaced by real ones when you open a vendor that sells them.") end
   if r.outItemID and ns.Trends and ns.Trends.ForItem and ns.db.trendNotes then
     local ok, a = pcall(ns.Trends.ForItem, r.outItemID)
     if ok and a and a.vsMedian then
+      -- "high" / "low" means further from the median than the item's usual daily swing
+      -- allows (Trends.Analyze), not a fixed +-10%
       local pct = math.floor(a.vsMedian * 100 + 0.5)
-      if pct >= 10 then
+      if a.level == "high" then
         table.insert(notes, color(WIN, ("Crafted item is %d%% above its usual price: a good time to sell."):format(pct)))
-      elseif pct <= -10 then
-        local tip = a.best and (" It's usually highest on " .. ns.Trends.WEEKDAYS[a.best] .. ".") or ""
+      elseif a.level == "low" then
+        local tip = (a.best and a.significant) and (" It's usually highest on " .. ns.Trends.WEEKDAYS[a.best] .. ".") or ""
         table.insert(notes, color(WARN, ("Crafted item is %d%% below its usual price.%s"):format(-pct, tip)))
       end
     end
@@ -969,7 +977,13 @@ refresh = function()
     local ok, rate = pcall(ns.Sales.Rate, r.outItemID)
     local m = ok and rate and rate.mine
     if m and m.outcomes > 0 then
-      local t = ("You sold %d of your last %d listed (%d%%)."):format(m.sold, m.outcomes, math.floor((m.sellThrough or 0) * 100 + 0.5))
+      local t
+      if m.ran > 0 then
+        t = ("You sold %d of your last %d listed that ran their course (%d%%)%s."):format(m.sold, m.ran, math.floor((m.sellThrough or 0) * 100 + 0.5),
+          m.cancelled > 0 and (", and cancelled " .. m.cancelled) or "")
+      else
+        t = ("You cancelled your last %d listed."):format(m.cancelled)
+      end
       if m.depositLost > 0 then t = t .. (" Expired auctions cost %s in deposits."):format(money(m.depositLost)) end
       table.insert(notes, color(m.sellThrough and m.sellThrough < 0.5 and WARN or DIM, t))
     end

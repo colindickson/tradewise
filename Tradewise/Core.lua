@@ -14,12 +14,15 @@ local defaults = {
   tooltipUses = 5,        -- recipes listed in a material's tooltip
   trendTooltips = true,   -- price trend lines in tooltips
   trendNotes = true,      -- "good time to sell" notes in the panel
+  marketShare = 0.25,     -- your assumed share of market sales when you have nothing listed
+  realizedPrices = true,  -- "sells for" = auction price x what your sales actually fetched (after 3 sales)
   chartRange = 21,        -- chart window: days shown (7, 21, 90)
   chartMode = "candles",  -- chart window: "candles" or "line"
   chartShown = false,     -- chart window open with the panel
   recipes = {},           -- [recipeID] = cached schematic (see Recipes.lua)
   bank = {},              -- ["Name-Realm"] = { time, items = { [itemID] = count } }, saved at each bank visit
-  vendorBuy = {},         -- [itemID] = copper, learned from merchant windows
+  vendorBuy = {},         -- [itemID] = copper, learned from merchant windows (any character, last seen)
+  vendorBuyBy = {},       -- ["Name-Realm"] = { [itemID] = copper }: each character's cheapest vendor
   overrides = {},         -- [itemID] = copper, prices you typed in
   point = nil,            -- saved panel position when undocked
   sales = {},             -- ["Name-Realm"] = your auction log (see Sales.lua)

@@ -38,7 +38,7 @@ end
 ---------------------------------------------------------------------------
 -- views: columns are { key, label, w, kind } after the recipe column
 -- kinds: money (signed, coloured, with a bar if `bar`), cost (plain money),
--- int, pct, rate, trend, text
+-- int, pct, rate, days, trend, text
 ---------------------------------------------------------------------------
 local VIEWS = {
   bags = { label = "From my bags", default = "main",
@@ -63,13 +63,14 @@ local VIEWS = {
   } },
   queue = { label = "Queue", default = "planned",
     desc = "Your crafting session: queued crafts and items you keep stocked. Shop once, then Craft next.", cols = {
-    { key = "queued", label = "Queued", w = 74, kind = "queue" },
+    { key = "queued", label = "Queued", w = 70, kind = "queue" },
     { key = "target", label = "Keep stocked", w = 84, kind = "target" },
-    { key = "stock", label = "Have + listed", w = 84, kind = "int" },
-    { key = "planned", label = "To craft", w = 62, kind = "int" },
-    { key = "canNow", label = "Craftable now", w = 86, kind = "int" },
-    { key = "main", label = "Profit", w = 110, kind = "money", bar = true },
-    { key = "rate", label = "Sells / day", w = 70, kind = "rate" },
+    { key = "stock", label = "Have + listed", w = 80, kind = "int" },
+    { key = "planned", label = "To craft", w = 56, kind = "int" },
+    { key = "canNow", label = "Craftable now", w = 82, kind = "int" },
+    { key = "main", label = "Profit", w = 104, kind = "money", bar = true },
+    { key = "rate", label = "Sells / day", w = 66, kind = "rate" },
+    { key = "daysToSell", label = "Days left", w = 56, kind = "days" },
   } },
   level = { label = "Leveling", default = "perPoint", asc = true,
     desc = "The cheapest recipes for your next skill points. Lowest cost per point first.", cols = {
@@ -94,7 +95,12 @@ local function trendFor(itemID)
   if not (itemID and ns.Trends and ns.Trends.CandlesForItem) then return nil end
   local ok, cs = pcall(ns.Trends.CandlesForItem, itemID, 7)
   if not ok or not cs or #cs < 2 or not cs[1].l or cs[1].l <= 0 then return nil end
-  return { candles = cs, change = cs[#cs].l / cs[1].l - 1 }
+  -- start vs end from the median of three days at each end, not two single noisy days
+  local lows = {}
+  for _, c in ipairs(cs) do table.insert(lows, c.l) end
+  local change = ns.Trends.Change(lows)
+  if not change then return nil end
+  return { candles = cs, change = change }
 end
 
 local rateCache = {}
@@ -107,28 +113,53 @@ local function rateFor(itemID)
   return rateCache[itemID] or nil
 end
 
--- Gold per day from a per-craft amount: units sold per day x amount per unit, less
--- the deposits you typically lose to expiries for each unit sold.
-local function perDay(amount, e)
+-- Expected relisting cost per craft: the deposits you typically lose to expiries for
+-- each unit sold (Sales.RelistCost), times the units a craft makes. It's taken off the
+-- per-craft numbers, so profit per craft and gold per day agree.
+local function relistPerCraft(e)
+  return (e.rate and e.rate.relist or 0) * (e.yield or 1)
+end
+
+-- Units you can expect to sell per day. From your bags you can't sell more than the
+-- crafts your mats allow, so that caps it there.
+local function unitsPerDay(e, mode)
   local r = e.rate
-  if not (r and r.perDay and amount) then return nil end
-  local perUnit = amount / (e.yield or 1)
-  local loss = r.mine and r.mine.lossPerSale or 0
-  return (perUnit - loss) * r.perDay
+  if not (r and r.perDay) then return nil end
+  if mode == "bags" and e.canMake then return math.min(r.perDay, e.canMake * (e.yield or 1)) end
+  return r.perDay
+end
+
+-- Gold per day from a per-craft amount (relisting cost already taken off).
+local function perDay(amount, e, mode)
+  local units = unitsPerDay(e, mode)
+  if not (units and amount) then return nil end
+  return amount / (e.yield or 1) * units
 end
 
 local function values(e, mode)
   local v = { name = e.name, canMake = e.canMake, trend = e.trend and e.trend.change or nil,
     rate = e.rate and e.rate.perDay or nil }
+  local relist = relistPerCraft(e)
   if mode == "bags" or mode == "buy" then
     local s = e[mode]
     if s.status == "ok" then
-      if mode == "bags" then v.main, v.second, v.pct = s.total, s.per, s.pct; v.perDay = perDay(s.per, e)
-      else v.main, v.second, v.pct = s.per, s.spend, s.pct; v.perDay = perDay(s.per, e) end
+      if mode == "bags" then
+        local per = s.per - relist
+        v.main, v.second = per * e.canMake, per
+        v.pct = (s.sellMats and s.sellMats > 0) and v.main / s.sellMats or s.pct
+        v.perDay = perDay(per, e, mode)
+      else
+        local per = s.per - relist
+        v.main, v.second = per, s.spend
+        v.pct = (s.spend and s.spend > 0) and per / s.spend or s.pct
+        v.perDay = perDay(per, e, mode)
+      end
     end
   elseif mode == "queue" then
     v.queued, v.target, v.stock, v.planned, v.canNow = e.queued, e.target, e.stock, e.planned, e.canNow
-    if e.buy.status == "ok" then v.main = e.buy.per * e.planned end
+    if e.buy.status == "ok" then v.main = (e.buy.per - relist) * e.planned end
+    -- how long what you have and have listed takes to sell at your expected rate
+    if e.rate and e.rate.perDay and e.rate.perDay > 0 and e.stock then v.daysToSell = e.stock / e.rate.perDay end
   elseif mode == "level" then
     v.perPoint, v.matsCost, v.value, v.points, v.chance = e.perPoint, e.matsCost, e.value, e.points, e.diff
     v.guide = e.guide == "now" and 1 or (e.guide == "next" and 2 or nil)
@@ -602,20 +633,35 @@ function Best.RowTooltip(self)
     local r = e.rate
     if r and r.perDay then
       if r.source == "you" then
-        line(("You sold %d in the last 14 days (%.1f a day)."):format(r.mine.sold, r.perDay), 0.8, 0.8, 0.8)
+        if r.mine.listedDays then
+          line(("You sold %d over the %.1f days you had it listed (%.1f a day)."):format(r.mine.sold, r.mine.listedDays, r.perDay), 0.8, 0.8, 0.8)
+        else
+          line(("You sold %d in the last 14 days (%.1f a day)."):format(r.mine.sold, r.perDay), 0.8, 0.8, 0.8)
+        end
       else
-        line(("About %.1f a day leave the auction house (from Auctionator's daily counts: a rough guide, it can't tell sales from expiries)."):format(r.perDay), 0.8, 0.8, 0.8)
+        line(("About %.1f a day leave the auction house (from Auctionator's daily counts: a rough guide, it can't tell sales from expiries or see reposts). Your share, %d%% %s, is about %.1f a day."):format(
+          r.marketPerDay or r.perDay, math.floor((r.share or 1) * 100 + 0.5),
+          r.shareAssumed and "(assumed: you have none listed; see Options)" or "of what's listed", r.perDay), 0.8, 0.8, 0.8)
+      end
+      if mode == "bags" and e.canMake and r.perDay > e.canMake * (e.yield or 1) then
+        line(("Gain / day counts only the %d your bags can make."):format(math.floor(e.canMake * (e.yield or 1) + 0.5)), 0.8, 0.8, 0.8)
+      end
+      if mode == "queue" and e.v and e.v.daysToSell then
+        line(("What you have and have listed (%d) takes about %.1f days to sell."):format(e.stock or 0, e.v.daysToSell), 0.8, 0.8, 0.8)
       end
     else
       line("Sale rate unknown: needs a few days of Auctionator scans or your own sales.", 0.65, 0.62, 0.53)
     end
     local m = r and r.mine
     if m and m.outcomes > 0 then
-      line(("Your auctions: %d sold, %d expired, %d cancelled (%d%% sold)."):format(m.sold, m.expired, m.cancelled,
+      line(("Your auctions: %d sold, %d expired, %d cancelled (%d%% of those that ran their course sold)."):format(m.sold, m.expired, m.cancelled,
         math.floor((m.sellThrough or 0) * 100 + 0.5)), 0.8, 0.8, 0.8)
       if m.depositLost > 0 then
         line(("Deposits lost: %s%s."):format(money(m.depositLost), m.lossPerSale and (", about " .. money(m.lossPerSale) .. " per sale") or ""), 0.94, 0.64, 0.23)
       end
+    end
+    if r and r.relist and r.relist > 0 and mode ~= "level" then
+      line(("Profit here already takes off about %s per craft for relisting (deposits lost to expiries)."):format(money(relistPerCraft(e))), 0.94, 0.64, 0.23)
     end
   end
   GameTooltip:AddLine("Click to open it in the panel.", 0.65, 0.62, 0.53)
@@ -835,6 +881,10 @@ local function fillRow(r, e, mode, view, xs, maxBar, first, selected)
       if v then cell:SetText(color(v > 0 and WIN or LOSE, pctText(v))) end
     elseif kind == "rate" then
       if ok or mode == "queue" then cell:SetText(rateText(e.rate)) end
+    elseif kind == "days" then
+      if v then cell:SetText(v < 0.95 and color(WIN, "< 1") or (v >= 99.5 and color(LOSE, "99+") or
+        color(v > 14 and WARN or "ffffff", ("%d"):format(math.floor(v + 0.5)))))
+      elseif (e.stock or 0) > 0 then cell:SetText(color(DIM, "?")) end
     elseif kind == "trend" then
       cell:SetText("")
       if ok then

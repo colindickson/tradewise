@@ -38,7 +38,13 @@ end
 -- Vendor BUY price per unit (copper) for items a vendor sells with unlimited stock,
 -- or nil. Second value: "seen" (a vendor you opened, or Auctionator saw one) or
 -- "estimate" (the built-in list, until you open a vendor that sells it).
+--
+-- Vendor prices depend on your reputation with the vendor's faction, so each character
+-- keeps its own (the cheapest vendor it has seen). The account-wide price, from whichever
+-- character last opened a vendor, is only a fallback for characters that haven't.
 function Prices.VendorBuy(itemID)
+  local mine = ns.CharTable("vendorBuyBy")[itemID]
+  if mine then return mine, "seen" end
   local seen = ns.db.vendorBuy[itemID]
   if seen then return seen, "seen" end
   local api = auctionator()
@@ -100,8 +106,10 @@ ns.SafeRegister(f, "MERCHANT_SHOW")
 -- Only items with unlimited stock sold for plain money count: limited-stock items
 -- can't be "always available", and items that cost tokens or other items aren't
 -- priced in copper. The price is per unit (stacks are divided), at your own price
--- (reputation discounts included). Fractions of a copper are kept.
+-- (reputation discounts included), saved for this character (cheapest seen) and as the
+-- account-wide fallback. Fractions of a copper are kept.
 function Prices.LearnMerchant()
+  local mine = ns.CharTable("vendorBuyBy")
   for i = 1, GetMerchantNumItems() do
     local itemID = GetMerchantItemID and GetMerchantItemID(i)
     local price, quantity, numAvailable, extended
@@ -114,9 +122,12 @@ function Prices.LearnMerchant()
     end
     if itemID then
       if price and price > 0 and (quantity or 1) > 0 and (numAvailable == nil or numAvailable == -1) and not extended then
-        ns.db.vendorBuy[itemID] = price / (quantity or 1)
-      elseif numAvailable ~= nil and numAvailable ~= -1 and ns.db.vendorBuy[itemID] then
-        ns.db.vendorBuy[itemID] = nil -- limited stock here: don't treat it as always available
+        local unit = price / (quantity or 1)
+        ns.db.vendorBuy[itemID] = unit
+        if not mine[itemID] or unit < mine[itemID] then mine[itemID] = unit end -- this character: cheapest vendor
+      elseif numAvailable ~= nil and numAvailable ~= -1 and (ns.db.vendorBuy[itemID] or mine[itemID]) then
+        -- limited stock here: don't treat it as always available
+        ns.db.vendorBuy[itemID], mine[itemID] = nil, nil
       end
     end
   end

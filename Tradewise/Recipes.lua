@@ -42,6 +42,7 @@ function Recipes.Read(recipeID)
     icon = s.icon,
     outItemID = outItemID,
     yield = (yieldMin + yieldMax) / 2,
+    yieldMin = yieldMin,               -- the craft queue plans on this, so it never makes too few
     isEnchant = isEnchantRecipe(s) or (outItemID == nil),
     reagents = reagents,
   }
@@ -214,8 +215,15 @@ function Recipes.EvaluateRecipe(r, crafts, exact)
   end
   if crafts < 0 then crafts = 0 end
   local outPrice, outSource, outAge, dePrice
+  local realized, realizedN
   if r.outItemID then
     outPrice, outSource, outAge = ns.Prices.Get(r.outItemID)
+    -- What your own sales actually fetched against the auction price when you posted
+    -- them (undercuts and all) corrects the auction price, once you've sold a few.
+    if outPrice and outSource == "ah" and ns.db.realizedPrices ~= false and ns.Sales and ns.Sales.Realized then
+      local ok, ratio, n = pcall(ns.Sales.Realized, r.outItemID)
+      if ok and ratio then realized, realizedN, outPrice = ratio, n, outPrice * ratio end
+    end
     local quality = select(3, C_Item.GetItemInfo(r.outItemID))
     if quality and quality >= 2 then dePrice = ns.Prices.Disenchant(r.outItemID) end
   end
@@ -229,6 +237,7 @@ function Recipes.EvaluateRecipe(r, crafts, exact)
   end
   result.recipe, result.rows, result.max = r, rows, max
   result.outPrice, result.outSource, result.outAge = outPrice, outSource, outAge
+  result.realized, result.realizedN = realized, realizedN
   return result
 end
 
@@ -397,6 +406,7 @@ function Recipes.Opportunities()
         if all.diff then b.atMost = all.diff end
       else
         b.total, b.per = all.diff, all.diff / all.max
+        b.sellMats = all.sellMats
         b.pct = all.sellMats > 0 and all.diff / all.sellMats or nil
       end
       e.bags = b
