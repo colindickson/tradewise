@@ -43,7 +43,7 @@ local ev = {
 }
 local st = S.Stats(ev, 1, NOW, 14)
 check("sold 7, expired 2, cancelled 1", st.sold == 7 and st.expired == 2 and st.cancelled == 1)
-check("sell-through 7/10", near(st.sellThrough, 0.7))
+check("sell-through 7/9: a cancel is not a failed sale", near(st.sellThrough, 7 / 9) and st.ran == 9 and st.outcomes == 10)
 check("deposits lost 80, 80/7 per sale", st.depositLost == 80 and near(st.lossPerSale, 80 / 7))
 check("rate over the 10 days since the first result: 0.7/day", near(st.perDay, 0.7))
 check("gross from sales 7000", st.gross == 7000)
@@ -51,6 +51,74 @@ st = S.Stats({ { t = NOW - 3600, kind = "sold", itemID = 3, qty = 2, money = 1 }
 check("one sale this morning counts over at least a day: 2/day", near(st.perDay, 2))
 st = S.Stats({}, 3, NOW, 14)
 check("no history: 0/day, no sell-through", st.perDay == 0 and st.sellThrough == nil and st.lossPerSale == nil)
+
+-- Time listed: the wait before the first sale counts, days with nothing listed don't
+do
+  local P = {
+    { t = NOW - 10 * DAY, itemID = 5, qty = 3, left = 0, dur = 2 * DAY, closed = NOW - 9 * DAY },
+    { t = NOW - 6 * DAY, itemID = 5, qty = 3, left = 0, dur = 2 * DAY },          -- ran its full 2 days
+    { t = NOW - 5 * DAY, itemID = 5, qty = 2, left = 2, dur = 2 * DAY },          -- overlaps the one before
+    { t = NOW - 20 * DAY, itemID = 5, qty = 1, left = 0, dur = 2 * DAY },         -- outside the window
+    { t = NOW - 3 * DAY, itemID = 6, qty = 1, left = 1 },                         -- another item
+  }
+  check("listed days: 1 + (6 to 3 days ago) = 4", near(S.Exposure(P, 5, NOW, 14), 4))
+  check("a posting with no duration runs 2 days", near(S.Exposure(P, 6, NOW, 14), 2))
+  local E = {
+    { t = NOW - 9 * DAY, kind = "sold", itemID = 5, qty = 3 },
+    { t = NOW - 4 * DAY, kind = "sold", itemID = 5, qty = 3 },
+  }
+  local s5 = S.Stats(E, 5, NOW, 14, P)
+  check("6 sold over 4 days listed: 1.5 a day", near(s5.perDay, 1.5) and near(s5.listedDays, 4))
+  -- the analysis's example: 6 sales in 10 days listed read 1.0/day from the first sale; really 0.6/day
+  local P2 = { { t = NOW - 10 * DAY, itemID = 7, qty = 6, left = 0, dur = 10 * DAY } }
+  local E2 = {}
+  for i = 1, 6 do E2[i] = { t = NOW - (7 - i) * DAY, kind = "sold", itemID = 7, qty = 1 } end
+  check("old rate from the first sale: 1.0/day", near(S.Stats(E2, 7, NOW, 14).perDay, 1.0))
+  check("rate per day listed: 0.6/day", near(S.Stats(E2, 7, NOW, 14, P2).perDay, 0.6))
+end
+
+-- Sales close their postings and carry the asking price for the realised price
+do
+  local P = { { t = NOW - 2 * DAY, itemID = 8, qty = 2, left = 2, ask = 1000 },
+              { t = NOW - DAY, itemID = 8, qty = 2, left = 2, ask = 900 } }
+  local ask, matched = S.Consume(P, 8, 3, NOW)
+  check("ask is the matched units' average: (2x1000 + 900) / 3", near(ask, 2900 / 3) and matched == 3)
+  check("emptied posting is closed at the sale", P[1].closed == NOW and P[2].closed == nil)
+  local Pn = { { t = NOW, itemID = 8, qty = 1, left = 1 } }
+  check("no ask recorded: no ask", S.Consume(Pn, 8, 1, NOW) == nil)
+  local E = {
+    { t = NOW - DAY, kind = "sold", itemID = 8, qty = 2, bid = 1860, ask = 1000 },  -- 0.93
+    { t = NOW - DAY, kind = "sold", itemID = 8, qty = 1, bid = 950, ask = 1000 },   -- 0.95
+    { t = NOW - DAY, kind = "sold", itemID = 8, qty = 1, bid = 900, ask = 1000 },   -- 0.90
+    { t = NOW - DAY, kind = "sold", itemID = 8, qty = 1, bid = 900 },               -- no ask: skipped
+  }
+  local ratio, n = S.Realization(E, 8, NOW, 30)
+  check("realised price: median 0.93 of 3 sales", near(ratio, 0.93) and n == 3)
+  check("fewer than 3 sales: no ratio", S.Realization({ E[1], E[2] }, 8, NOW, 30) == nil)
+  E[1].bid, E[2].bid, E[3].bid = 200, 100, 100
+  check("ratio kept within 0.5-1.5", S.Realization(E, 8, NOW, 30) == 0.5)
+end
+
+-- Expected relisting cost per sale: deposit x (1 - p) / p
+do
+  check("own losses once you've sold 3", S.RelistCost({ sold = 4, lossPerSale = 25, ran = 5, sellThrough = 0.8 }, 100) == 25)
+  check("from sell-through: 100 x (1 - 0.5) / 0.5 = 100", near(S.RelistCost({ sold = 2, ran = 4, sellThrough = 0.5 }, 100), 100))
+  check("too little data: nil", S.RelistCost({ sold = 1, ran = 2, sellThrough = 0.5 }, 100) == nil)
+  check("never sold: nil", S.RelistCost({ sold = 0, ran = 5, sellThrough = 0 }, 100) == nil)
+end
+
+-- Your share of market sales
+do
+  local sh, assumed = S.Share(5, 20, 0.25)
+  check("5 of 20 listed: 25%", near(sh, 0.25) and not assumed)
+  sh, assumed = S.Share(0, 20, 0.3)
+  check("nothing listed: the assumed share", sh == 0.3 and assumed)
+  check("listed more than the last scan saw: 100%", S.Share(8, 5) == 1)
+end
+
+-- Auction durations
+check("durations: enum, hours and minutes", S.DurationOf(1) == 12 * 3600 and S.DurationOf(3) == 48 * 3600
+  and S.DurationOf(24) == 24 * 3600 and S.DurationOf(2880) == 48 * 3600 and S.DurationOf(nil) == nil)
 
 -- Market rate from daily quantities
 local pts = {}

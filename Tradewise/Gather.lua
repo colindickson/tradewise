@@ -1,6 +1,6 @@
 -- Gathering meter: what your herbs, ore, leather and fish are worth, and your gold
 -- per hour. It runs quietly in the background (today's totals), or you start a
--- farming session with a timer. Loot is valued at each item's long-term average
+-- farming session with a timer. Loot is valued at each item's long-term typical (median)
 -- auction price by default, or at the latest price.
 -- The top half is plain logic with no WoW API calls, so the tests can load it.
 local _, ns = ...
@@ -91,9 +91,10 @@ function Gather.Elapsed(s, now)
   return s.active or 0
 end
 
--- Mean of daily prices over the last `days` days, ignoring days more than 3x off the
--- median (one silly listing shouldn't move a month's average).
--- points: { day = n, price = copper } (Trends.ToDaily). Returns average, days used.
+-- Typical daily price over the last `days` days: the median. A mean with an outlier
+-- filter ran about 13% high when a few odd days at 2-3x slipped under the filter; the
+-- median ignores them without needing a cut-off.
+-- points: { day = n, price = copper } (Trends.ToDaily). Returns median, days used.
 function Gather.Average(points, days, today)
   local list = {}
   for _, p in ipairs(points) do
@@ -103,12 +104,7 @@ function Gather.Average(points, days, today)
   table.sort(list)
   local n = #list
   local med = n % 2 == 1 and list[(n + 1) / 2] or (list[n / 2] + list[n / 2 + 1]) / 2
-  local sum, used = 0, 0
-  for _, v in ipairs(list) do
-    if v <= med * 3 and v >= med / 3 then sum = sum + v; used = used + 1 end
-  end
-  if used == 0 then return med, n end
-  return sum / used, used
+  return med, n
 end
 
 -- Values a session's items. priceOf(itemID) -> unit copper, source ("avg" | "ah" |
@@ -392,7 +388,7 @@ end
 
 local function basisLabel()
   if Gather.Basis() == "latest" then return "Latest prices" end
-  return ("%d-day average prices"):format(ns.db.gatherAvgDays or 30)
+  return ("%d-day typical prices"):format(ns.db.gatherAvgDays or 30)
 end
 
 local function create()
@@ -491,7 +487,7 @@ local function create()
       GameTooltip:SetOwner(self, "ANCHOR_LEFT")
       if GameTooltip.SetItemByID then GameTooltip:SetItemByID(row.itemID) else GameTooltip:AddLine(UI.ItemInfo(row.itemID)) end
       GameTooltip:AddLine(" ")
-      local how = ({ avg = ("average of %d days of prices"):format(row.days or 0), ah = "latest auction price",
+      local how = ({ avg = ("typical (median) price over %d days"):format(row.days or 0), ah = "latest auction price",
         vendorsell = "vendor price (no auction price)", you = "your typed-in price" })[row.source or ""] or "no price yet"
       GameTooltip:AddDoubleLine("Each, after the auction cut", money(row.unit), 1, 0.82, 0, 1, 1, 1)
       GameTooltip:AddLine(how, 0.65, 0.6, 0.5)
@@ -514,7 +510,7 @@ local function create()
     Gather.ClearCache(); Gather.Refresh()
   end)
   UI.Hint(f.basis, "Prices",
-    "Click to switch between each item's long-term average auction price (steadier; the default) and its latest price. The average uses Auctionator's price history plus Tradewise's own log. Auction prices are shown after the auction house cut.")
+    "Click to switch between each item's long-term typical auction price (the median: steadier, and the default) and its latest price. The typical price uses Auctionator's price history plus Tradewise's own log. Auction prices are shown after the auction house cut.")
 
   f.startBtn = UI.Button(f, "Start farming", 100, function() if Gather.Farm() then Gather.Stop() else Gather.Start() end end)
   f.pauseBtn = UI.Button(f, "Pause", 72, function() Gather.Pause() end)

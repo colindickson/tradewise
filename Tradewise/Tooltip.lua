@@ -185,7 +185,7 @@ end
 function Tooltip.AddTrendLines(tooltip, itemID)
   local ok, analysis = pcall(ns.Trends.ForItem, itemID)
   if not ok then return end
-  local lines = ns.Trends.Describe(analysis)
+  local lines = ns.Trends.Describe(analysis, ns.Recipes.UsingReagent(itemID) and true or false)
   if #lines == 0 then return end
   header(tooltip, "Tradewise: price trend")
   for _, l in ipairs(lines) do tooltip:AddLine(l[1], l[2], l[3], l[4], true) end

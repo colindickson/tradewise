@@ -28,9 +28,9 @@ If the addon shows as "out of date" at the character screen, type `/dump select(
   - **Minimized:** the **-** button shrinks the meter to a small bar with just your gold per hour (a green dot while farming, orange when paused). Click the bar to expand it, right-click to hide it, drag to move it. It remembers which size you used last.
   - **Farming sessions:** press **Start farming** (or `/tw farm`) to start a timed session, with **Pause** and **Stop** (`/tw farm pause`, `/tw farm stop`). Stopping prints a summary in chat and saves the session. Hover **History** to see your last sessions and the last 7 days of gathering. Logging out pauses a running session.
   - **What counts:** loot from Herb Gathering, Mining, Skinning and Fishing (stones, gems and other bonus items included), plus herbs, ore and leather looted without a cast. Disenchanting doesn't count. An option also counts cloth, meat and elementals from mobs.
-  - **Prices:** by default each item is valued at its **long-term average** auction price, the mean of the last 30 days. It uses Auctionator's history plus Tradewise's own log, and very unusual days are left out. Click the prices line to switch to the **latest** price. Auction prices are shown after the auction house cut. Items with no auction price use the vendor price. Hover an item to see its price and where it came from.
-  - New items you gather are added to Tradewise's price log from your next Auctionator scan, so their long-term average gets better over time.
-  - Options (Gathering meter): background tracking, pop-up, latest vs average prices, how many days the average covers, mobs' trade goods.
+  - **Prices:** by default each item is valued at its **long-term typical** auction price, the median of the last 30 days, so a few unusual days don't move it. It uses Auctionator's history plus Tradewise's own log. Click the prices line to switch to the **latest** price. Auction prices are shown after the auction house cut. Items with no auction price use the vendor price. Hover an item to see its price and where it came from.
+  - New items you gather are added to Tradewise's price log from your next Auctionator scan, so their long-term price gets better over time.
+  - Options (Gathering meter): background tracking, pop-up, latest vs typical prices, how many days the typical price covers, mobs' trade goods.
 
 - **Used by (tooltips):** every crafting reagent gets a line like "Used by: Engineering, First Aid, Tailoring", listing each profession with any recipe that needs it, whether or not you know those recipes. Your own professions are green. The list comes from the Forever game data itself (593 reagents, including Forever's new recipes) and is built into the addon, so it needs no scanning. Turn it off in the options (Tooltips).
 - **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move in its settings), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. Turn it off in the options (Tooltips).
@@ -47,9 +47,12 @@ If the addon shows as "out of date" at the character screen, type `/dump select(
   - The window opens on the panel's left when there's room. When the panel is docked beside the profession window or auction house, it opens on the right in place of the chart (opening the chart closes it).
 - **Will it sell? (sales per day):**
   - The addon reads your auction house mail: sales, expired auctions and cancellations, each counted once. It also records each auction you post with its deposit, so it knows the deposit you lose when one expires or you cancel it.
-  - With 3 or more of your own sales of an item in the last 14 days, **Sells / day** is your own rate. Otherwise it's estimated from Auctionator's daily counts of how many were on sale (shown with `~`). That estimate is rough, since it can't tell a sale from an expiry, and it needs at least 4 days of scans.
-  - **Gain / day** and **Profit / day** = per-unit gain x sales per day, minus the deposits you typically lose per sale.
-  - A recipe's notes in the panel show your sell-through ("You sold 7 of your last 10 listed (70%)") and the deposits lost to expiries.
+  - With 3 or more of your own sales of an item in the last 14 days, **Sells / day** is your own rate: sales per day you had it listed, counting the wait before the first sale. Otherwise it's estimated from Auctionator's daily counts of how many were on sale (shown with `~`), and only your share of it counts: your part of what's listed, or an assumed share (25% by default, in Options) when you have none up. That estimate is rough, since it can't tell a sale from an expiry or see reposts, and it needs at least 4 days of scans.
+  - Per-craft profit takes off the expected relisting cost: the deposits you lose to expiries per sale (or deposit x (1 - sell-through) / sell-through, before you've sold a few).
+  - **Gain / day** and **Profit / day** = that per-unit profit x sales per day. From your bags, sales per day can't exceed what your mats make.
+  - Once you've sold an item 3 times, its "sells for" price is the auction price times what your sales really fetched compared with the auction price when you posted them (the median; undercuts included). Turn it off in Options.
+  - The Queue view's **Days left** is how long what you have and have listed takes to sell at that rate.
+  - A recipe's notes in the panel show your sell-through ("You sold 7 of your last 9 listed that ran their course (78%)") and the deposits lost to expiries. Cancels aren't counted as failed sales, but their deposits are counted as lost.
 - **Craft queue and restock:**
   - Queue crafts with the **+** beside any recipe in Best crafts (shift-click +5, right-click to remove), or with the **Queue** button in the panel, which queues the number of crafts shown.
   - **- buttons:** next to each **+** once something is queued or kept stocked. Left-click takes 1 off (shift: 5). Right-click takes it off the queue, or stops keeping it stocked.
@@ -72,10 +75,10 @@ If the addon shows as "out of date" at the character screen, type `/dump select(
   - Each reagent shows its icon, a have/need bar (orange when you're short, with how many to buy), a 7-day mini chart, the price each, and its change this week.
 - **Price chart:** the **Chart >>** button slides out a chart window beside the panel. It reopens with the panel if you left it open.
   - Tabs: the crafted item, each reagent with an auction price, and **Margin**, which is where the chart opens for each recipe.
-  - **Margin tab:** profit per craft today in big type, with how many days crafting paid off and the average. Below it, one bar per day (green profit, red loss) around a zero line with a 7-day average. **What moved the margin** shows a small chart for the crafted item and each reagent with its change and whether it helped or hurt. **Best day to sell** ranks the weekdays.
+  - **Margin tab:** profit per craft today in big type, with how many days crafting paid off and the average. Below it, one bar per day (green profit, red loss) around a zero line with a 7-day average. **What moved the margin** shows a small chart for the crafted item and each reagent with its change and whether it helped or hurt. **Best day to sell** ranks the weekdays. The headline also says "steady" or "risky" when the daily margin swings by more than it earns on average.
   - **Item tabs:** a summary strip (today, average, change, range, on sale), gridlines on round prices, today's price and the 7-day average tagged on the right edge, and the highest and lowest days marked. Line view fills the area under the line.
   - **Candles** or **Line**, over **7, 21 or 90 days**. Quantity on sale shows as bars underneath, and an orange line is the 7-day average.
-  - Hover any day to read its prices above the chart. Weekends are shaded, and on item tabs small bars at the bottom show each weekday's usual price, with the best day in gold.
+  - Hover any day to read its prices above the chart. Weekends are shaded, and on item tabs small bars at the bottom show each weekday's usual price, with the best day in gold when the pattern passes the noise test.
   - Candles need the opening and closing price, which only the addon's own log has (it saves every scan since v0.7). Days known only from Auctionator, which saves each day's low and high, show as grey low-to-high bars.
   - `-` / `+` change how many crafts to compare (defaults to the most your bags allow).
   - **Capital 5% / Goblin 15%** switches the auction house cut.
@@ -94,9 +97,12 @@ If the addon shows as "out of date" at the character screen, type `/dump select(
   - **Crafted items:** the same comparison for one craft.
 - **Price trends** (for items your recipes use or make):
   - Tooltips get a "price trend" section: today's price against the usual (median) price, whether the last 7 days are up or down on the week before, and once there are 14+ days of prices, which weekday is usually highest and lowest ("Usually highest Sat (+12%), lowest Tue (-6%)").
-  - The panel adds a note when the crafted item is 10%+ above its usual price ("a good time to sell") or 10%+ below it (with the day it's usually highest).
+  - "High" and "low" are measured in the item's own usual daily swing (a robust z-score: distance from the median over 1.4826 x the median absolute deviation, both on log prices). 1.5 swings or more is high or low. With under 7 days of prices it falls back to +-10%.
+  - A weekday pattern or a weekly move is only claimed when a shuffle test says it beats the day-to-day noise: randomly relabelling the days 200 times must rarely produce as big a difference. Without the test, ordinary noise claimed a weekday pattern almost every time.
+  - Reagent tooltips suggest stocking up when a reagent is 1.5 swings or more below normal and its history shows it usually recovers within a week.
+  - The panel adds a note when the crafted item is high ("a good time to sell") or low (with the day it's usually highest, when there's a real pattern).
   - Data comes from two places. Auctionator keeps the lowest and highest price for each day you scanned, for 21 days. On top of that, this addon saves Auctionator's price after every scan for 120 days, so the history grows past Auctionator's limit.
-  - Weekday patterns need at least two weeks of scans, with each weekday scanned at least twice. Scanning on different days and times makes them more reliable. Prices are compared with the week around them, so a steady rise or fall isn't mistaken for a weekday effect.
+  - Weekday patterns need at least two weeks of scans, with each weekday scanned at least twice. Scanning on different days and times makes them more reliable. Prices are compared with the week around them, so a steady rise or fall isn't mistaken for a weekday effect. Each day counts once, at the median of the prices logged that day, so scanning more on some days doesn't make them look cheap.
 - **Options:** Esc > Options > AddOns > Tradewise, or type `/tw options`. You can set:
   - the auction house cut
   - whether bank items count
@@ -120,8 +126,8 @@ For N crafts, with the auction house cut at 5% (capital) or 15% (goblin):
 - The verdict takes the better of the two crafting routes and compares it with selling the mats. Each total is rounded to the copper once, at the end.
 - A price that comes from what a vendor would pay you (an item with no auction price) has no auction cut taken off.
 - If a reagent has no price at all, the verdict reads **NEEDS A PRICE** with the most crafting could gain, since the true gain is lower by whatever that reagent is worth. When crafting loses even so, it still says sell.
-- Vendor prices come from, in order: vendors you've opened, Auctionator's own record of vendor prices, then the addon's built-in list of the original game's prices (marked "estimate"). Only unlimited-stock items bought with gold are learned.
-- Deposits aren't in the per-craft numbers (they're refunded when an item sells). The per-day columns subtract the deposits you've actually lost to expiries and cancellations, per sale.
+- Vendor prices come from, in order: vendors this character has opened (the cheapest, since reputation discounts differ between characters), vendors any of your characters opened, Auctionator's own record of vendor prices, then the addon's built-in list of the original game's prices (marked "estimate"). Only unlimited-stock items bought with gold are learned.
+- The panel's verdict leaves deposits out (they're refunded when an item sells). The Best crafts columns take off the expected relisting cost per craft, from the deposits you've actually lost to expiries and cancellations per sale.
 
 ## What's tested and what isn't
 
@@ -135,7 +141,7 @@ For N crafts, with the auction house cut at 5% (capital) or 15% (goblin):
   - The bank snapshot reads every bank container the client lists (main bank, bank bags or tabs, reagent bank). If bank mats don't show up after a bank visit, open the bank, type `/tw debug`, and send me what it prints.
   - Auctionator integration: if a shopping-list or search call fails, the addon prints Auctionator's error message. Send it to me.
   - Price trends read Auctionator's price history through an internal function (not its public API). If an Auctionator update changes it, trend lines fall back to the addon's own log; nothing else breaks.
-  - Auction deposits aren't counted yet (they're refunded when an item sells).
+  - The panel's verdict doesn't count auction deposits (they're refunded when an item sells); Best crafts does.
 
 ## Development
 

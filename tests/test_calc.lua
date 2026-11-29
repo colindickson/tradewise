@@ -169,7 +169,7 @@ do
     local de = deP and (math.floor(crafts * yield * deP * (1 - cut) + 0.5) - vc)
     local best = cr and de and math.max(cr, de) or cr or de
     local diff = best and best - sm
-    local certain = not missing or (diff ~= nil and diff < 0)
+    local certain = diff ~= nil and (not missing or diff < 0)
     local maxc
     for _, row in ipairs(rs) do
       if not row.isVendor then

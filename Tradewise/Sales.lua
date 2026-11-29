@@ -1,8 +1,12 @@
 -- "Will it sell?": your own auction results, and a rough market sale rate.
 --
 -- Your log (per character, ns.db.sales[Name-Realm]):
---   posts  = { { t, itemID, qty, deposit, left } }   recorded when you post an auction
---   events = { { t, kind, itemID, qty, money, deposit } }  kind = "sold" | "expired" | "cancelled"
+--   posts  = { { t, itemID, qty, deposit, left, dur, ask, closed } }  recorded when you post
+--            an auction; dur = seconds it runs, ask = the auction price per unit when you
+--            posted, closed = when its last unit sold or came back
+--   events = { { t, kind, itemID, qty, money, deposit, bid, ask } }  kind = "sold" | "expired" |
+--            "cancelled"; bid = what the buyer paid (before the cut), ask = the auction price
+--            per unit when you posted the units that sold
 --   seen   = { { t, key } }                           mails already counted
 -- Sales, expiries and cancellations are read from the auction house mail in your
 -- inbox (each mail counted once). A deposit is lost when an auction expires or
@@ -10,14 +14,19 @@
 --
 -- Market rate: Auctionator saves how many were on sale each day you scanned. When
 -- that number drops from one scan day to the next, listings left the market (sold,
--- expired or cancelled), minus whatever was newly posted. It's a rough guide, so the
--- addon prefers your own sales once you have a few.
+-- expired or cancelled), minus whatever was newly posted. New postings hide sales and
+-- days the item sold out are missing, so it usually reads low; it's a rough guide, and
+-- the addon prefers your own sales once you have a few. You only get part of the
+-- market's sales: your share of what's listed (or an assumed share when you have
+-- nothing listed, set in Options).
 local _, ns = ...
 local Sales = {}
 ns.Sales = Sales
 
 local DAY = 86400
 local WINDOW = 14            -- days of history used for rates
+local DEFAULT_DUR = 2 * DAY  -- how long a posting runs when we don't know (the longest)
+local MIN_REALIZED = 3       -- sales needed before the realised price is used
 local KEEP = 120             -- days of log kept
 local MAIL_DAYS = 30         -- auction house mail lasts 30 days
 
@@ -35,8 +44,9 @@ Sales.Log = log
 ---------------------------------------------------------------------------
 
 -- Match an expiry/cancel against your oldest open postings of that item, so the
--- deposits paid on them are known. Returns the deposit that was lost.
-function Sales.Resolve(posts, itemID, qty)
+-- deposits paid on them are known. t: when it happened (marks emptied postings closed).
+-- Returns the deposit that was lost and the units matched to a posting.
+function Sales.Resolve(posts, itemID, qty, t)
   local lost, need = 0, qty
   for _, p in ipairs(posts) do
     if need <= 0 then break end
@@ -44,6 +54,7 @@ function Sales.Resolve(posts, itemID, qty)
       local take = math.min(p.left, need)
       lost = lost + (p.deposit or 0) * take / p.qty
       p.left = p.left - take
+      if p.left <= 0 and t then p.closed = t end
       need = need - take
     end
   end
@@ -51,25 +62,62 @@ function Sales.Resolve(posts, itemID, qty)
 end
 
 -- Consume a sale against open postings (its deposit came back with the sale).
-local function consume(posts, itemID, qty)
-  local need = qty
+-- Returns the average asking price per unit of the matched units (nil when any matched
+-- posting has no recorded ask) and the units matched.
+local function consume(posts, itemID, qty, t)
+  local need, askSum, matched, allAsk = qty, 0, 0, true
   for _, p in ipairs(posts) do
     if need <= 0 then break end
     if p.itemID == itemID and (p.left or 0) > 0 then
       local take = math.min(p.left, need)
       p.left = p.left - take
+      if p.left <= 0 and t then p.closed = t end
+      if p.ask then askSum = askSum + p.ask * take else allAsk = false end
+      matched = matched + take
       need = need - take
     end
   end
+  return (matched > 0 and allAsk) and askSum / matched or nil, matched
 end
 Sales.Consume = consume
 
+-- Days within the last `days` on which you had the item listed: the union of your
+-- postings' running times (from posting until it ran out, sold out or came back).
+function Sales.Exposure(posts, itemID, now, days)
+  days = days or WINDOW
+  local since = now - days * DAY
+  local spans = {}
+  for _, p in ipairs(posts or {}) do
+    if p.itemID == itemID then
+      local stop = math.min(p.closed or (p.t + (p.dur or DEFAULT_DUR)), p.t + (p.dur or DEFAULT_DUR), now)
+      local start = math.max(p.t, since)
+      if stop > start then table.insert(spans, { start, stop }) end
+    end
+  end
+  table.sort(spans, function(a, b) return a[1] < b[1] end)
+  local total, curA, curB = 0, nil, nil
+  for _, sp in ipairs(spans) do
+    if curB and sp[1] <= curB then curB = math.max(curB, sp[2])
+    else
+      if curB then total = total + (curB - curA) end
+      curA, curB = sp[1], sp[2]
+    end
+  end
+  if curB then total = total + (curB - curA) end
+  return total / DAY
+end
+
 -- Your results for one item over the last `days`.
---   sold, expired, cancelled: units
---   perDay: units sold per day; sellThrough: sold / (sold + expired + cancelled)
+--   sold, expired, cancelled: units; outcomes: all three; ran: sold + expired
+--   perDay: units sold per day you had it listed (per day of the window, or since your
+--     first result, when your postings aren't known)
+--   listedDays: days you had it listed (when posts are given)
+--   sellThrough: sold / (sold + expired). A cancel isn't counted as a failed sale:
+--     cancelling to repost under an undercut is normal play. Its deposit still counts.
 --   depositLost: copper lost to expiries and cancels; lossPerSale: that, per unit sold
 --   gross: copper received from sales (after the cut)
-function Sales.Stats(events, itemID, now, days)
+-- posts: your postings (optional), for the time listed.
+function Sales.Stats(events, itemID, now, days, posts)
   days = days or WINDOW
   local since = now - days * DAY
   local s = { sold = 0, expired = 0, cancelled = 0, depositLost = 0, gross = 0, first = nil }
@@ -81,15 +129,66 @@ function Sales.Stats(events, itemID, now, days)
       if not s.first or e.t < s.first then s.first = e.t end
     end
   end
-  local outcomes = s.sold + s.expired + s.cancelled
-  s.outcomes = outcomes
-  s.sellThrough = outcomes > 0 and s.sold / outcomes or nil
-  -- rate over the whole window, or since your first result if that's more recent
-  -- (at least 1 day, so a single sale this morning isn't "100 a day")
-  local span = s.first and math.max(1, math.min(days, (now - s.first) / DAY)) or days
+  s.outcomes = s.sold + s.expired + s.cancelled
+  s.ran = s.sold + s.expired
+  s.sellThrough = s.ran > 0 and s.sold / s.ran or nil
+  -- Sales per day you had it listed: the wait before your first sale counts, days with
+  -- nothing listed don't. Without postings, the whole window or since your first result
+  -- if that's more recent. At least 1 day either way, so a single sale this morning
+  -- isn't "100 a day".
+  local listed = posts and Sales.Exposure(posts, itemID, now, days) or 0
+  local span
+  if listed > 0 then
+    s.listedDays = listed
+    span = math.max(1, listed)
+  else
+    span = s.first and math.max(1, math.min(days, (now - s.first) / DAY)) or days
+  end
   s.perDay = s.sold / span
   s.lossPerSale = s.sold > 0 and s.depositLost / s.sold or nil
   return s
+end
+
+-- Expected deposit lost per unit sold, from your own auctions: what you actually lost per
+-- sale once you've sold a few; otherwise, from a posting's deposit per unit and your
+-- sell-through p, deposit x (1 - p) / p (each sale takes 1/p listings on average, and
+-- the other (1 - p)/p expire and lose their deposit). nil when there's too little to go on.
+function Sales.RelistCost(stats, depositPerUnit)
+  if not stats then return nil end
+  if stats.sold >= 3 and stats.lossPerSale then return stats.lossPerSale end
+  local p = stats.sellThrough
+  if depositPerUnit and p and p > 0 and stats.ran >= 3 then
+    return depositPerUnit * math.min(10, (1 - p) / p)
+  end
+  return nil
+end
+
+-- What your sales actually fetched, as a share of the auction price when you posted
+-- them (undercuts, and buyers who pay less than the cheapest listing you saw): the
+-- median over sales that know both. Returns the ratio (kept within 0.5-1.5) and the
+-- number of sales, or nil when there are fewer than MIN_REALIZED.
+function Sales.Realization(events, itemID, now, days)
+  local since = now - (days or 30) * DAY
+  local ratios = {}
+  for _, e in ipairs(events) do
+    if e.itemID == itemID and e.kind == "sold" and e.t >= since and e.bid and e.ask and e.ask > 0 and (e.qty or 0) > 0 then
+      table.insert(ratios, (e.bid / e.qty) / e.ask)
+    end
+  end
+  if #ratios < MIN_REALIZED then return nil, #ratios end
+  table.sort(ratios)
+  local n = #ratios
+  local med = n % 2 == 1 and ratios[(n + 1) / 2] or (ratios[n / 2] + ratios[n / 2 + 1]) / 2
+  return math.max(0.5, math.min(1.5, med)), n
+end
+
+-- Your share of the market's sales: your units listed over everything listed.
+-- Returns the share and whether it was assumed (nothing of yours listed, or no count).
+function Sales.Share(listed, available, assumed)
+  if listed and listed > 0 and available and available > 0 then
+    return math.min(1, listed / math.max(available, listed)), false
+  end
+  return assumed or 0.25, true
 end
 
 -- Rough market rate from daily quantities on sale: { {day, qty}, ... } in any order.
@@ -135,20 +234,41 @@ local function marketPoints(itemID)
   return pts
 end
 
--- How fast an item sells, and what expiries cost you.
+-- How fast you can expect to sell an item, and what expiries cost you.
 --   perDay, source ("you" | "market"), and your stats in .mine
+--   market: marketPerDay (everyone's), share (yours of it), shareAssumed
+--   relist: expected deposit lost per unit sold (Sales.RelistCost), or nil
 function Sales.Rate(itemID)
   local now = time()
-  local mine = Sales.Stats(log().events, itemID, now)
+  local l = log()
+  local mine = Sales.Stats(l.events, itemID, now, nil, l.posts)
   local r = { mine = mine }
   if mine.sold >= 3 then
     r.perDay, r.source = mine.perDay, "you"
   else
     local today = math.floor((now - SCAN_DAY_0) / DAY)
-    local rate = Sales.MarketRate(marketPoints(itemID), today)
-    if rate then r.perDay, r.source = rate, "market" end
+    local pts = marketPoints(itemID)
+    local rate = Sales.MarketRate(pts, today)
+    if rate then
+      local available = pts[#pts] and pts[#pts].qty -- MarketRate sorted them by day
+      r.share, r.shareAssumed = Sales.Share(Sales.Listed(itemID), available, ns.db and ns.db.marketShare)
+      r.marketPerDay = rate
+      r.perDay, r.source = rate * r.share, "market"
+    end
   end
+  -- deposit per unit on your most recent posting of it, for the relist cost estimate
+  local dep
+  for i = #l.posts, 1, -1 do
+    local p = l.posts[i]
+    if p.itemID == itemID and (p.qty or 0) > 0 then dep = (p.deposit or 0) / p.qty; break end
+  end
+  r.relist = Sales.RelistCost(mine, dep)
   return r
+end
+
+-- Your realised price ratio for an item (Sales.Realization over the last 30 days).
+function Sales.Realized(itemID)
+  return Sales.Realization(log().events, itemID, time(), 30)
 end
 
 -- Units of an item you have listed right now: from the auction house's list of your
@@ -177,10 +297,17 @@ local function prune(l)
   for i = #l.seen, 1, -1 do if l.seen[i].t < seenCut then table.remove(l.seen, i) end end
 end
 
-function Sales.RecordPost(itemID, qty, deposit)
+-- dur: seconds the auction runs (optional). The auction price at posting time is saved
+-- as the ask, to compare with what the sale actually fetched.
+function Sales.RecordPost(itemID, qty, deposit, dur)
   if not itemID or not qty or qty <= 0 then return end
   local l = log()
-  table.insert(l.posts, { t = time(), itemID = itemID, qty = qty, left = qty, deposit = deposit or 0 })
+  local ask
+  if ns.Prices and ns.Prices.Get then
+    local ok, price, source = pcall(ns.Prices.Get, itemID)
+    if ok and source == "ah" then ask = price end
+  end
+  table.insert(l.posts, { t = time(), itemID = itemID, qty = qty, left = qty, deposit = deposit or 0, dur = dur, ask = ask })
   prune(l)
 end
 
@@ -242,13 +369,16 @@ function Sales.ScanInbox()
           local name, n = nameAndCount(what)
           local key = kind .. "|" .. subject .. "|" .. tostring(money or 0)
           if not already(l, key, sent, used) then
-            local qty, itemID = n or 1, nil
+            local qty, itemID, bid = n or 1, nil, nil
             if kind == "sold" then
               if GetInboxInvoiceInfo then
-                local ok, invType, itemName, _, _, _, _, _, _, _, count = pcall(GetInboxInvoiceInfo, i)
+                -- invoiceType, itemName, playerName, bid, buyout, deposit, consignment,
+                -- moneyDelay, etaHour, etaMin, count
+                local ok, invType, itemName, _, invBid, _, _, _, _, _, _, count = pcall(GetInboxInvoiceInfo, i)
                 if ok and invType == "seller" then
                   if itemName then name = itemName end
                   if count and count > 0 then qty = count end
+                  if type(invBid) == "number" and invBid > 0 then bid = invBid end
                 end
               end
               itemID = idByName(name)
@@ -264,8 +394,8 @@ function Sales.ScanInbox()
             used[#l.seen] = true
             if itemID then
               local ev = { t = sent, kind = kind, itemID = itemID, qty = qty, money = (kind == "sold") and (money or 0) or nil }
-              if kind == "sold" then consume(l.posts, itemID, qty)
-              else ev.deposit = Sales.Resolve(l.posts, itemID, qty) end
+              if kind == "sold" then ev.bid, ev.ask = bid, consume(l.posts, itemID, qty, sent)
+              else ev.deposit = Sales.Resolve(l.posts, itemID, qty, sent) end
               table.insert(l.events, ev)
               added = added + 1
             end
@@ -319,6 +449,19 @@ local function idFromLocation(item)
   return ok and tonumber(id) or nil
 end
 
+-- Seconds an auction runs, from the duration the game passed: the modern enum (1 = 12h,
+-- 2 = 24h, 3 = 48h), hours (12, 24, 48) or minutes (720, 1440, 2880) from the older
+-- auction house. nil when unknown.
+local function durationOf(d)
+  d = tonumber(d)
+  if not d then return nil end
+  if d >= 1 and d <= 3 then return ({ 12, 24, 48 })[d] * 3600 end
+  if d == 12 or d == 24 or d == 48 then return d * 3600 end
+  if d >= 60 then return d * 60 end
+  return nil
+end
+Sales.DurationOf = durationOf
+
 local sellSlot -- older auction house: what's in the sell slot
 local function hookPosting()
   local AH = C_AuctionHouse
@@ -326,14 +469,14 @@ local function hookPosting()
     Sales.hookedItem = true
     hooksecurefunc(AH, "PostItem", function(item, duration, quantity)
       quantity = quantity or 1
-      Sales.RecordPost(idFromLocation(item), quantity, depositOf(AH.CalculateItemDeposit, item, duration, quantity))
+      Sales.RecordPost(idFromLocation(item), quantity, depositOf(AH.CalculateItemDeposit, item, duration, quantity), durationOf(duration))
     end)
   end
   if AH and AH.PostCommodity and not Sales.hookedCommodity then
     Sales.hookedCommodity = true
     hooksecurefunc(AH, "PostCommodity", function(item, duration, quantity)
       local itemID = idFromLocation(item)
-      Sales.RecordPost(itemID, quantity or 1, depositOf(AH.CalculateCommodityDeposit, itemID, duration, quantity))
+      Sales.RecordPost(itemID, quantity or 1, depositOf(AH.CalculateCommodityDeposit, itemID, duration, quantity), durationOf(duration))
     end)
   end
   if PostAuction and not Sales.hookedLegacy then
@@ -341,7 +484,7 @@ local function hookPosting()
     hooksecurefunc("PostAuction", function(_, _, runTime, stackSize, numStacks)
       if not sellSlot then return end
       local qty = (stackSize or sellSlot.count or 1) * (numStacks or 1)
-      Sales.RecordPost(sellSlot.itemID, qty, (sellSlot.deposit[runTime or 0] or 0) * qty)
+      Sales.RecordPost(sellSlot.itemID, qty, (sellSlot.deposit[runTime or 0] or 0) * qty, durationOf(runTime))
     end)
   end
 end

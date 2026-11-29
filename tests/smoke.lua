@@ -205,6 +205,28 @@ do
   ns.db.vendorBuy[6260], ns.db.vendorBuy[9002] = saved, nil
   print("vendor accuracy checks passed")
 end
+-- Vendor prices are per character, cheapest vendor kept: a reputation discount survives a
+-- full-price vendor, and doesn't leak to alts
+do
+  local mine = ns.CharTable("vendorBuyBy")
+  local before = ns.db.vendorBuy[6260]
+  GetMerchantNumItems = function() return 1 end
+  GetMerchantItemID = function() return 6260 end
+  C_MerchantFrame = { GetItemInfo = function() return { price = 48, stackCount = 1, numAvailable = -1 } end }
+  fire("MERCHANT_SHOW")
+  C_MerchantFrame = { GetItemInfo = function() return { price = 60, stackCount = 1, numAvailable = -1 } end }
+  fire("MERCHANT_SHOW")
+  assert(ns.Prices.VendorBuy(6260) == 48, "this character keeps its cheaper vendor, got " .. tostring(ns.Prices.VendorBuy(6260)))
+  assert(ns.db.vendorBuy[6260] == 60, "account-wide fallback is the last vendor seen")
+  local realKey = ns.CharKey
+  ns.CharKey = function() return "Alt-Realm" end
+  assert(ns.Prices.VendorBuy(6260) == 60, "an alt doesn't get this character's discount")
+  ns.CharKey = realKey
+  C_MerchantFrame = nil
+  mine[6260], mine[9002] = nil, nil
+  ns.db.vendorBuy[6260] = before
+  print("per-character vendor prices passed")
+end
 -- Tooltips
 local tip = widget(); local lines = {}
 tip.AddLine = function(_, t) table.insert(lines, t) end
@@ -399,7 +421,40 @@ do
   assert(S.Listed(7048) == 0, "everything posted has sold or expired")
   S.RecordPost(7048, 4, 80)
   assert(S.Listed(7048) == 4, "4 listed from the open posting")
+  -- the sale invoice's bid (what the buyer paid) is saved with the sale
+  table.insert(inbox, { subject = "Auction successful: Azure Silk Hood", money = 30000, daysLeft = 28,
+    invoice = { "seller", "Azure Silk Hood", "Buyer", 31000, 0, 0, 1550, 0, 0, 0, 1 } })
+  fire("MAIL_INBOX_UPDATE")
+  local last = log.events[#log.events]
+  assert(last.kind == "sold" and last.bid == 31000 and last.qty == 1, "invoice bid and count read from the right places")
+  -- realised price: three sales that fetched 90% of the auction price at posting time
+  local base = ns.Recipes.Evaluate(8786).outPrice
+  local n0 = #log.events
+  for _ = 1, 3 do table.insert(log.events, { t = time(), kind = "sold", itemID = 7048, qty = 1, bid = 900, ask = 1000 }) end
+  local res = ns.Recipes.Evaluate(8786)
+  if res.outSource == "ah" then
+    assert(res.realized == 0.9 and math.abs(res.outPrice - base * 0.9) < 1e-6, "sells-for uses the realised price")
+    ns.db.realizedPrices = false
+    assert(ns.Recipes.Evaluate(8786).outPrice == base, "realised price can be turned off")
+    ns.db.realizedPrices = true
+  end
+  for i = #log.events, n0 + 1, -1 do table.remove(log.events, i) end
   GetInboxNumItems = function() return 0 end
+end
+
+-- Buying for the queue: a vendor's buy-back price isn't a buy price; a typed price on a
+-- vendor item is honoured, as everywhere else; random yields plan on the minimum
+do
+  local Q, P = ns.Queue, ns.Prices
+  local realGet = P.Get
+  P.Get = function(id) if id == 99001 then return 500, "vendorsell" end return realGet(id) end
+  assert(Q.BuyPrice(99001) == nil, "vendor buy-back price is not something you can buy at")
+  P.Get = realGet
+  local saved = ns.db.overrides[6260]
+  ns.db.overrides[6260] = 77
+  assert(Q.BuyPrice(6260) == 77, "typed price on a vendor item is used")
+  ns.db.overrides[6260] = saved
+  assert(Q.SureYield({ yield = 1.5, yieldMin = 1 }) == 1 and Q.SureYield({ yield = 1.5 }) == 1.5, "plan on the minimum yield")
 end
 
 -- Craft queue: 10 hoods need 20 bolts; with bolts dearer to buy than to make, the plan

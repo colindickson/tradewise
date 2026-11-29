@@ -37,7 +37,8 @@ end
 --   craft / disenchant: crafting and selling / disenchanting, after the cut, minus vendorCost
 --   best, bestRoute ("craft" | "disenchant"), diff = best - sellMats, pct = diff / sellMats
 --   missing: reagents with no price. Then sellMats is too low, so diff is an upper bound:
---   a negative diff is still certain, a positive one is not (certain = false).
+--   a negative diff is still certain, a positive one is not (certain = false). With no
+--   price for the result there is no diff, and certain is false.
 --   minimumTip (enchants): sellMats + vendorCost
 function Calc.Compare(args)
   local crafts, cut = args.crafts or 0, args.cut or 0.05
@@ -78,7 +79,8 @@ function Calc.Compare(args)
     out.diff = out.best - out.sellMats
     if out.sellMats > 0 then out.pct = out.diff / out.sellMats end
   end
-  out.certain = #missing == 0 or (out.diff ~= nil and out.diff < 0)
+  -- no price for the result at all means there is no answer to be certain of
+  out.certain = out.diff ~= nil and (#missing == 0 or out.diff < 0)
   -- Enchants cast on gear: the least you should charge is what the mats would fetch,
   -- plus anything you paid a vendor for.
   out.minimumTip = out.sellMats + vendorCost
