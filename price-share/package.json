@@ -1,0 +1,9 @@
+{
+  "name": "auctionator-price-share",
+  "version": "1.0.0",
+  "description": "Upload Auctionator.lua, merge everyone's price history per ruleset and faction, download your own file with the merged prices.",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" }
+}

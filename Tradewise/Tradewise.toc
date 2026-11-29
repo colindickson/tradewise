@@ -1,0 +1,31 @@
+## Interface: 16001
+## Title: Tradewise
+## Notes: Your crafting advisor: craft or sell, best crafts, a craft queue, leveling costs, a gathering gold-per-hour meter, sales and price charts, from Auctionator prices and your bags. (Formerly Craft or Sell.)
+## Version: 0.18.0
+## Author: Colin
+## OptionalDeps: Auctionator, CraftOrSell
+## SavedVariables: TradewiseDB
+## IconTexture: Interface\Icons\INV_Fabric_Silk_02
+## Category: Professions
+## AddonCompartmentFunc: Tradewise_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: Tradewise_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: Tradewise_OnAddonCompartmentLeave
+
+Core.lua
+Calc.lua
+Prices.lua
+Inventory.lua
+Trends.lua
+Sales.lua
+Recipes.lua
+Queue.lua
+Leveling.lua
+Guides.lua
+UI.lua
+Chart.lua
+Best.lua
+Gather.lua
+ReagentUses.lua
+Tooltip.lua
+AuctionatorBridge.lua
+Options.lua

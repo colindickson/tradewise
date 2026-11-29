@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shared AH Prices</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#231f17;--dim:#6b6455;--line:#e3dccb;--accent:#9a6b00;--accent-ink:#fff;--ok:#2f7d46;--bad:#b23a2e;--field:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121110;--card:#1c1a17;--ink:#ece6d8;--dim:#a39b88;--line:#34302a;--accent:#e0b440;--accent-ink:#1a1408;--ok:#5fc27e;--bad:#ef7a6c;--field:#24211d}}
+:root[data-theme="dark"]{--bg:#121110;--card:#1c1a17;--ink:#ece6d8;--dim:#a39b88;--line:#34302a;--accent:#e0b440;--accent-ink:#1a1408;--ok:#5fc27e;--bad:#ef7a6c;--field:#24211d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}
+.sub{color:var(--dim);margin:0 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+h2{font-size:17px;margin:0 0 12px;display:flex;gap:10px;align-items:center}
+.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:700;flex:none}
+code{background:var(--field);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:13px;word-break:break-all}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;color:var(--dim)}
+.drop.over,.drop:hover{border-color:var(--accent);color:var(--ink)}
+.drop b{color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--dim);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+select{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 6px;font:inherit;font-size:14px}
+button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+label.check{display:flex;gap:8px;align-items:flex-start;margin:14px 0;color:var(--ink)}
+.msg{margin-top:12px;font-size:14px}
+.msg.bad{color:var(--bad)}.msg.ok{color:var(--ok)}
+.pools{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.pool{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.pool b{display:block;font-size:14px}
+.pool span{color:var(--dim)}
+ol{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+.hidden{display:none}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+  <h1>Shared AH prices</h1>
+  <p class="sub">Upload your Auctionator scan data, and get back your own file with everyone's price history merged in. More people scanning on more days means better prices and better trends for all.</p>
+
+  <section class="card">
+    <h2><span class="n">1</span>Find your Auctionator file</h2>
+    <p style="margin:0">Log out or quit the game first (WoW only saves it then). The file is:</p>
+    <p><code>World of Warcraft\_forever_\WTF\Account\<i>YOUR ACCOUNT</i>\SavedVariables\Auctionator.lua</code></p>
+    <p style="margin:0;color:var(--dim);font-size:14px">Copy it somewhere as a backup before you replace it.</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">2</span>Upload it</h2>
+    <div class="drop" id="drop" tabindex="0" role="button"><b>Drop Auctionator.lua here</b><br>or click to choose it</div>
+    <input type="file" id="file" accept=".lua" class="hidden">
+    <div id="inspectMsg" class="msg"></div>
+  </section>
+
+  <section class="card hidden" id="step3">
+    <h2><span class="n">3</span>Pick the ruleset and faction for each price list</h2>
+    <p style="margin:0 0 10px;color:var(--dim);font-size:14px">Auctionator keeps one price list per realm. Tell us which auction house each one is from so prices only mix with the same ruleset and faction. Leave a row on "skip" to leave it untouched.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Price list in your file</th><th class="num">Items</th><th>Ruleset</th><th>Faction</th></tr></thead>
+      <tbody id="realms"></tbody>
+    </table></div>
+    <label class="check"><input type="checkbox" id="share" checked> <span>Share my prices with everyone (recommended). Untick to only download.</span></label>
+    <button id="go" disabled>Merge and download</button>
+    <div id="mergeMsg" class="msg"></div>
+  </section>
+
+  <section class="card hidden" id="step4">
+    <h2><span class="n">4</span>Put the merged file in place</h2>
+    <ol>
+      <li>Make sure the game is closed.</li>
+      <li>Move the downloaded <code>Auctionator.lua</code> into your <code>SavedVariables</code> folder, replacing the old one.</li>
+      <li>Log in. Auctionator now has the merged prices and price history.</li>
+    </ol>
+    <p style="margin:0;color:var(--dim);font-size:14px">Only the price lists you picked change. Your settings, shopping lists and everything else in the file stay as they were.</p>
+  </section>
+
+  <section class="card">
+    <h2>Shared so far</h2>
+    <div class="pools" id="pools"></div>
+  </section>
+</main>
+<script>
+const RULESET_NAMES = { 'pve': 'PvE', 'pvp': 'PvP', 'rp': 'RP', 'rp-pvp': 'RP-PvP' };
+const FACTION_NAMES = { alliance: 'Alliance', horde: 'Horde' };
+let current = null; // { file, realms }
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dayToDate = (d) => d ? new Date(Date.UTC(2020, 0, 1) + d * 86400000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+
+function renderPools(pools) {
+  $('pools').innerHTML = Object.entries(pools).map(([id, p]) => {
+    const [r, f] = [id.replace(/-(alliance|horde)$/, ''), id.match(/(alliance|horde)$/)[1]];
+    const detail = p.contributors ? `${p.contributors} ${p.contributors === 1 ? 'person' : 'people'}, ${p.items.toLocaleString()} item${p.items === 1 ? '' : 's'}${p.newestDay ? ', latest ' + dayToDate(p.newestDay) : ''}` : 'nothing yet';
+    return `<div class="pool"><b>${RULESET_NAMES[r]} ${FACTION_NAMES[f]}</b><span>${detail}</span></div>`;
+  }).join('');
+}
+
+async function loadStats() {
+  try { const r = await fetch('api/stats'); renderPools((await r.json()).pools); } catch {}
+}
+
+function options(names, selected) {
+  return '<option value="">skip</option>' + Object.entries(names).map(([v, n]) => `<option value="${v}"${v === selected ? ' selected' : ''}>${n}</option>`).join('');
+}
+
+function updateGo() {
+  const rows = [...document.querySelectorAll('#realms tr')];
+  const ready = rows.some((tr) => tr.querySelector('.rs').value && tr.querySelector('.fa').value);
+  $('go').disabled = !ready;
+}
+
+async function inspect(file) {
+  current = null;
+  $('step3').classList.add('hidden'); $('step4').classList.add('hidden');
+  $('mergeMsg').textContent = '';
+  $('inspectMsg').className = 'msg'; $('inspectMsg').textContent = 'Reading ' + file.name + '...';
+  try {
+    const r = await fetch('api/inspect', { method: 'POST', body: file });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Upload failed');
+    if (!data.realms.length) throw new Error('This file has no price lists yet. Do a scan in game, log out, and try again.');
+    current = { file, realms: data.realms };
+    renderPools(data.pools);
+    const lastRs = store.get('ruleset') || '', lastFa = store.get('faction') || '';
+    $('realms').innerHTML = data.realms.map((x, i) => {
+      const rs = x.guess.ruleset || lastRs, fa = x.guess.faction || lastFa;
+      const note = x.error ? `<br><span style="color:var(--bad);font-size:12px">can't read: ${esc(x.error)}</span>` : x.newestDay ? `<br><span style="color:var(--dim);font-size:12px">latest scan ${dayToDate(x.newestDay)}</span>` : '';
+      return `<tr data-key="${esc(x.key)}"><td>${esc(x.key)}${note}</td><td class="num">${x.items.toLocaleString()}</td>
+        <td><select class="rs" ${x.error ? 'disabled' : ''}>${options(RULESET_NAMES, x.error ? '' : rs)}</select></td>
+        <td><select class="fa" ${x.error ? 'disabled' : ''}>${options(FACTION_NAMES, x.error ? '' : fa)}</select></td></tr>`;
+    }).join('');
+    document.querySelectorAll('#realms select').forEach((s) => s.addEventListener('change', updateGo));
+    updateGo();
+    $('inspectMsg').className = 'msg ok';
+    $('inspectMsg').textContent = `Found ${data.realms.length} price list${data.realms.length === 1 ? '' : 's'}.`;
+    $('step3').classList.remove('hidden');
+  } catch (e) {
+    $('inspectMsg').className = 'msg bad'; $('inspectMsg').textContent = e.message;
+  }
+}
+
+async function merge() {
+  if (!current) return;
+  const map = {};
+  for (const tr of document.querySelectorAll('#realms tr')) {
+    const rs = tr.querySelector('.rs').value, fa = tr.querySelector('.fa').value;
+    if (rs && fa) { map[tr.dataset.key] = `${rs}-${fa}`; store.set('ruleset', rs); store.set('faction', fa); }
+  }
+  const share = $('share').checked;
+  $('go').disabled = true;
+  $('mergeMsg').className = 'msg'; $('mergeMsg').textContent = 'Merging...';
+  try {
+    const headers = {};
+    const id = store.get('contributor');
+    if (id) headers['X-Contributor'] = id;
+    const r = await fetch(`api/merge?map=${encodeURIComponent(JSON.stringify(map))}&share=${share ? 1 : 0}`, { method: 'POST', body: current.file, headers });
+    if (!r.ok) throw new Error((await r.json()).error || 'Merge failed');
+    const newId = r.headers.get('X-Contributor');
+    if (newId) store.set('contributor', newId);
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'Auctionator.lua';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    const summary = decodeURIComponent(r.headers.get('X-Merge-Summary') || '');
+    const counts = summary.split(' ').filter(Boolean).map((s) => s.match(/:(\d+)->(\d+)$/)).filter(Boolean);
+    const before = counts.reduce((t, m) => t + Number(m[1]), 0), after = counts.reduce((t, m) => t + Number(m[2]), 0);
+    $('mergeMsg').className = 'msg ok';
+    $('mergeMsg').textContent = `Downloaded. Your file went from ${before.toLocaleString()} to ${after.toLocaleString()} items with price history${share ? ', and your prices are now shared' : ''}.`;
+    $('step4').classList.remove('hidden');
+    loadStats();
+  } catch (e) {
+    $('mergeMsg').className = 'msg bad'; $('mergeMsg').textContent = e.message;
+  } finally { updateGo(); }
+}
+
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (e.dataTransfer.files[0]) inspect(e.dataTransfer.files[0]); });
+$('file').addEventListener('change', (e) => { if (e.target.files[0]) inspect(e.target.files[0]); e.target.value = ''; });
+$('go').addEventListener('click', merge);
+loadStats();
+</script>
+</body>
+</html>

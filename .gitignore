@@ -1,0 +1,19 @@
+# Build outputs
+*.zip
+render-out/
+*.png
+
+# price-share runtime data and deps
+price-share/data/
+node_modules/
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Secrets
+.env
+.env.*
