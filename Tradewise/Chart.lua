@@ -21,7 +21,6 @@ local UP = { 0.15, 0.76, 0.51 }
 local DOWN = { 0.94, 0.35, 0.31 }
 local AVG = { 0.94, 0.71, 0.23 }
 local CRAFT = { 0.43, 0.92, 0.58 }
-local MATS = { 0.88, 0.71, 0.25 }
 local TRIM = { 0.78, 0.62, 0.32 }
 local DIM = "a69d86"
 local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }

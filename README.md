@@ -136,3 +136,23 @@ For N crafts, with the auction house cut at 5% (capital) or 15% (goblin):
   - Auctionator integration: if a shopping-list or search call fails, the addon prints Auctionator's error message. Send it to me.
   - Price trends read Auctionator's price history through an internal function (not its public API). If an Auctionator update changes it, trend lines fall back to the addon's own log; nothing else breaks.
   - Auction deposits aren't counted yet (they're refunded when an item sells).
+
+## Development
+
+```
+Tradewise/        the addon (Tradewise.toc lists the load order)
+CraftOrSell/      stub that carries old Craft or Sell saved data over
+tests/            Lua 5.1 tests against a fake WoW API
+scripts/          test, version check and local packaging helpers
+installer/        Windows installer for the release zip
+price-share/      Auctionator price-sharing server (separate Node app)
+.pkgmeta          release packaging (BigWigs packager)
+.luacheckrc       lint config, including the WoW API globals the addon uses
+```
+
+- Tests: `scripts/test.sh` (needs `lua5.1`).
+- Lint: `luacheck Tradewise CraftOrSell` (install with `luarocks install luacheck`).
+- Build a zip: `scripts/package.sh`.
+- Releasing: see [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md).
+
+Tests and lint run on every push and pull request in GitHub Actions.

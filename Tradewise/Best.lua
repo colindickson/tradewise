@@ -985,7 +985,7 @@ function Best.Refresh()
   win.craftBtn:SetShown(isQueue); win.shopBtn:SetShown(isQueue); win.clearBtn:SetShown(isQueue)
   local foot
   if isQueue then
-    local steps, shop, cost, unpriced = ns.Queue.Plan()
+    local steps, _, cost, unpriced = ns.Queue.Plan()
     local inter = 0
     for _, s in ipairs(steps) do if s.intermediate then inter = inter + 1 end end
     if #steps == 0 then foot = "Queue crafts with the + beside any recipe, or set a Keep stocked target."
