@@ -1,4 +1,4 @@
-# Tradewise (v0.18.0)
+# Tradewise
 
 **Your crafting advisor for World of Warcraft: Forever.** Tradewise tells you whether to craft with the mats in your bags or sell them raw, ranks every recipe you know by profit, plans a crafting session with a shopping list, works out the cheapest way to level a profession, follows built-in 1-300 leveling guides, measures what your gathering earns per hour, and learns from your own auction sales. Prices come from [Auctionator](#auctionator-integration) scans.
 
@@ -447,4 +447,4 @@ GitHub Actions runs on every push to `main` and every pull request: luacheck, th
 
 ### Releasing
 
-Pushing a tag such as `v0.19.0` builds `Tradewise-v0.19.0.zip` and publishes a GitHub Release with the changelog notes. The version lives in four places that CI checks agree: both TOC files, this README's title and `CHANGELOG.md`. See [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md). Build a zip locally with `scripts/package.sh`.
+Pushing a tag such as `v0.19.0` builds `Tradewise-v0.19.0.zip` and publishes a GitHub Release with the changelog notes. The version lives in three places that CI checks agree: both TOC files and `CHANGELOG.md`. See [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md). Build a zip locally with `scripts/package.sh`.
