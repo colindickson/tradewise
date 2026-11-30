@@ -49,10 +49,35 @@ jobs:
     if: needs.plan.outputs.tag != ''
     uses: ./.github/workflows/ci.yml
 
+  # The packager won't build on a branch push whose commit carries a tag, and a tag
+  # pushed with the Actions token starts no new run. So on main this job creates the
+  # tag and starts this workflow again on it (workflow_dispatch is allowed to).
+  tag:
+    name: Create the tag
+    needs: [plan, ci]
+    if: needs.plan.outputs.create == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the tag matches the TOC version and changelog
+        run: scripts/version.sh "$TAG"
+      - name: Create the tag and start the release on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          gh workflow run release.yml --ref "$TAG"
+
   release:
     name: Publish GitHub Release
     needs: [plan, ci]
-    if: needs.plan.outputs.tag != ''
+    if: needs.plan.outputs.tag != '' && needs.plan.outputs.create != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -66,12 +91,6 @@ jobs:
       - name: Check the tag matches the TOC version and changelog
         id: version
         run: echo "version=$(scripts/version.sh "$TAG")" >> "$GITHUB_OUTPUT"
-
-      - name: Create the tag
-        if: needs.plan.outputs.create == 'true'
-        run: |
-          git tag "$TAG" "$GITHUB_SHA"
-          git push origin "refs/tags/$TAG"
 
       - name: Build zip with the BigWigs packager (.pkgmeta)
         uses: BigWigsMods/packager@v2
