@@ -36,6 +36,7 @@
 | World of Warcraft: Forever client | Yes | The TOC targets interface `16001`. |
 | [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (the Forever build) | Strongly recommended | Supplies every auction price, the daily price history behind the charts and trends, disenchant values, shopping lists and price searches. Without it Tradewise still works, but you type prices in yourself. |
 | A bag addon | No | Bag markers work with the default bags and with BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. |
+| ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it. |
 
 Tradewise talks to Auctionator only through its public API, so Auctionator updates don't break it. The one exception is reading price history, which falls back to Tradewise's own price log if Auctionator ever changes it (see [Troubleshooting](#troubleshooting-and-known-limits)).
 
@@ -289,7 +290,7 @@ Shows what your gathering earns in gold per hour. Open it with `/tw gather` or c
 - **Used by:** every crafting reagent gets a line like "Used by: Engineering, First Aid, Tailoring", listing each profession with any recipe that needs it, whether or not you know those recipes. Your own professions are green. The list comes from the Forever game data (593 reagents, including Forever's new recipes) and is built into the addon, so it needs no scanning.
 - **Price trends:** see [Price trends](#price-trends).
 - **Auctionator:** Tradewise lines also appear when you hover items in Auctionator's Selling tab.
-- **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move in its settings), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui.
+- **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move or turn off in its settings, under the item icon corners), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. `/tw debug` says which of them Tradewise hooked into.
 
 Each of these can be turned off or tuned in [Options](#options) (Tooltips).
 
@@ -413,6 +414,9 @@ Tradewise is tested outside the game against a fake WoW API (see [Development](#
 - **Price trends** read Auctionator's price history through an internal function. If an Auctionator update changes it, trend lines fall back to Tradewise's own log; nothing else breaks.
 - **"The Auctionator part didn't load"** from `/tw version` means a new file was added to the addon: quit and restart the game, not just `/reload`.
 - **Recipes or colours missing:** open the profession window again; recipes and skill-up colours are read from it.
+
+- **Bag markers missing in your bag addon:** type `/tw debug`. The "bag addons" line says which bag addons are loaded and whether the markers hooked into each. "loaded but NOT hooked" means that addon changed how it draws its buttons; please report it with the addon's version. Tooltips work in every bag addon regardless, since they all use the game's own tooltip.
+- **ElvUI:** Tradewise's windows keep their own look (they aren't reskinned to ElvUI's style). Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
 
 Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues), with the output of `/tw debug` where it helps.
 

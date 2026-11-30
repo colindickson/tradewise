@@ -234,4 +234,6 @@ function ns.Debug()
   P("options page: " .. (not O and "MISSING (restart the game)" or O.category and (O.native and "game settings list" or "simple panel") or ("failed: " .. tostring(ns.optionsError))))
   P("profession window: " .. (ProfessionsFrame and "modern" or "not loaded / not found") ..
     ", recipe list hook: " .. (ProfessionsRecipeListRecipeMixin and "available" or "not found"))
+  if ns.Tooltip and ns.Tooltip.BagStatus then P("bag addons: " .. ns.Tooltip.BagStatus()) end
+  if ElvUI then P("ElvUI: loaded, minimap shape " .. tostring(GetMinimapShape and GetMinimapShape() or "ROUND")) end
 end

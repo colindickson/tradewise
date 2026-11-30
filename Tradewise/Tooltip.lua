@@ -290,14 +290,22 @@ end
 
 local marked = setmetatable({}, { __mode = "k" }) -- every button we've looked at -> its itemID
 
-local function glowFor(button)
+-- Bag addons draw buttons of any size (ElvUI and Bagnon let you pick it), so the glow
+-- follows the button's current width each time it's shown.
+local function sizeGlow(g, button)
   local w = (button.GetWidth and button:GetWidth()) or 37
   if not w or w <= 0 then w = 37 end
-  local g = button:CreateTexture(nil, "OVERLAY")
+  g:SetSize(w * 1.8, w * 1.8)
+end
+
+-- The glow is drawn by `owner` (the button itself, or a corner widget that the bag
+-- addon shows and hides) and centred on the button.
+local function glowFor(button, owner)
+  local g = (owner or button):CreateTexture(nil, "OVERLAY")
   g:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
   g:SetBlendMode("ADD")
   g:SetVertexColor(0.35, 1, 0.5, 0.8)
-  g:SetSize(w * 1.8, w * 1.8)
+  sizeGlow(g, button)
   g:SetPoint("CENTER", button, "CENTER", 0, 0)
   return g
 end
@@ -327,6 +335,7 @@ local function mark(button, itemID)
     button.cosMark = m
   end
   m.icon:SetTexture(iconPath(p))
+  sizeGlow(m.glow, button)
   m.glow:Show(); m.back:Show(); m.icon:Show()
 end
 Tooltip.MarkButton = mark
@@ -394,25 +403,33 @@ local function itemIDFromLink(link)
 end
 
 -- Baganator: its corner-widget API (the icon goes in a corner you can pick in its settings).
+-- Baganator shows and hides each corner widget itself: it hides them all before every
+-- redraw and calls onUpdate only for slots holding an item, and only until one widget in
+-- that corner shows. So the glow lives inside our widget (a small frame holding the icon
+-- and the glow), and goes away with it on an empty slot or when you turn the widget off.
+-- (v0.20 put the glow on the item button, where it stayed after the reagent left the slot.)
 local function hookBaganator()
   if hooked.Baganator or not (Baganator and Baganator.API and Baganator.API.RegisterCornerWidget) then return end
   hooked.Baganator = true
   Baganator.API.RegisterCornerWidget("Tradewise: reagent for your profession", "tradewise_profession",
-    function(icon, details)
+    function(widget, details)
       local p = details and details.itemID and ns.db and ns.db.bagMarks ~= false and Tooltip.MyUse(details.itemID)
-      icon.glow:SetShown(p and true or false)
       if not p then return false end
-      icon:SetTexture(iconPath(p))
+      widget.icon:SetTexture(iconPath(p))
+      if widget.button then sizeGlow(widget.glow, widget.button) end
       return true
     end,
     function(itemButton)
-      local icon = itemButton:CreateTexture(nil, "OVERLAY")
-      icon:SetSize(14, 14)
-      icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-      icon.glow = glowFor(itemButton)
-      icon.glow:Hide()
-      return icon
-    end, { corner = "top_left", priority = 1 }, true)
+      local widget = CreateFrame("Frame", nil, itemButton)
+      widget:SetSize(14, 14)
+      widget.button = itemButton
+      widget.icon = widget:CreateTexture(nil, "OVERLAY")
+      widget.icon:SetAllPoints()
+      widget.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+      widget.glow = glowFor(itemButton, widget)
+      widget:Hide()
+      return widget
+    end, { corner = "top_left", priority = 1 })
 end
 
 -- BetterBags: its item/NewButton and item/Updated messages.
@@ -431,16 +448,20 @@ local function hookBetterBags()
   end
   events:RegisterMessage("item/NewButton", update)
   events:RegisterMessage("item/Updated", update)
+  -- a button going back to BetterBags' pool keeps its textures: clear ours
+  events:RegisterMessage("item/Clearing", function(_, item, decoration)
+    if item then mark(decoration or item.button, nil) end
+  end)
 end
 
--- Bagnon (and the other BagBrother bags): its Item class's Update.
+-- Bagnon (and the other BagBrother bags): its Item class's Update. ContainerItem (bag and
+-- bank slots) overrides Update but calls Item's through Super, which looks Item.Update up
+-- at call time, so this one hook covers both.
 local function hookBagnon()
   local A = _G.BagBrother
   if hooked.Bagnon or not (A and A.Item and A.Item.Update) then return end
   hooked.Bagnon = true
-  local function update(self) mark(self, self.info and self.info.itemID) end
-  hooksecurefunc(A.Item, "Update", update)
-  if A.ContainerItem and rawget(A.ContainerItem, "Update") then hooksecurefunc(A.ContainerItem, "Update", update) end
+  hooksecurefunc(A.Item, "Update", function(self) mark(self, self.info and self.info.itemID) end)
 end
 
 -- AdiBags: its AdiBags_UpdateButton message.
@@ -498,6 +519,24 @@ local function hookBagAddons()
 end
 Tooltip.HookBagAddons = hookBagAddons
 Tooltip.BagHooks = hooked
+
+-- For /tw debug: each bag addon that's loaded, and whether its marks are hooked up.
+-- name shown, addon folder, key in `hooked`
+local BAG_ADDONS = {
+  { "Baganator", "Baganator", "Baganator" }, { "Bagnon", "Bagnon", "Bagnon" },
+  { "BetterBags", "BetterBags", "BetterBags" }, { "ArkInventory", "ArkInventory", "ArkInventory" },
+  { "AdiBags", "AdiBags", "AdiBags" }, { "ElvUI bags", "ElvUI", "ElvUI" }, { "Tukui bags", "Tukui", "Tukui" },
+}
+function Tooltip.BagStatus()
+  local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded
+  local out = {}
+  for _, a in ipairs(BAG_ADDONS) do
+    local isLoaded = loaded and loaded(a[2])
+    if hooked[a[3]] then table.insert(out, a[1] .. " hooked")
+    elseif isLoaded then table.insert(out, a[1] .. " loaded but NOT hooked") end
+  end
+  return #out > 0 and table.concat(out, ", ") or "none (default bags)"
+end
 
 -- Redraw every mark: after you learn a profession or change the option.
 function Tooltip.RefreshAllMarks()

@@ -39,7 +39,7 @@ read_globals = {
   "GetAuctionItemInfo", "GetAuctionSellItemInfo", "GetBuildInfo", "GetContainerNumSlots",
   "GetCursorPosition", "GetInboxHeaderInfo", "GetInboxInvoiceInfo", "GetInboxItem",
   "GetInboxNumItems", "GetItemCount", "GetItemIcon", "GetItemInfoInstant", "GetMerchantItemID",
-  "GetMerchantItemInfo", "GetMerchantNumItems", "GetNumAuctionItems", "GetNumSkillLines",
+  "GetMerchantItemInfo", "GetMerchantNumItems", "GetMinimapShape", "IsAddOnLoaded", "GetNumAuctionItems", "GetNumSkillLines",
   "GetProfessionInfo", "GetProfessions", "GetRealZoneText", "GetRealmName", "GetSkillLineInfo",
   "GetSpellInfo", "GetTime", "GetTradeSkillLine", "InterfaceOptionsFrame_OpenToCategory",
   "InterfaceOptions_AddCategory", "IsControlKeyDown", "IsShiftKeyDown", "PostAuction",
@@ -56,5 +56,5 @@ read_globals = {
   "NUM_BANKBAGSLOTS", "NUM_CONTAINER_FRAMES", "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
 
   -- Other addons
-  "Auctionator", "Baganator", "LibStub",
+  "Auctionator", "Baganator", "ElvUI", "LibStub",
 }
