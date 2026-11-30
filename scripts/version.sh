@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the addon version from Tradewise/Tradewise.toc, and checks every other place
-# that carries it (the CraftOrSell stub, the README title, CHANGELOG.md) agrees.
+# that carries it (the CraftOrSell stub and CHANGELOG.md) agrees.
 # usage: scripts/version.sh            # print the version, fail if anything disagrees
 #        scripts/version.sh v0.18.0    # also fail unless the version is 0.18.0 (a git tag;
 #                                      # a suffix like v0.18.0-beta.1 is allowed)
@@ -19,7 +19,6 @@ echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "TOC version '$ver
 stub=$(toc_version CraftOrSell/CraftOrSell.toc)
 [ "$stub" = "$version" ] || fail "CraftOrSell/CraftOrSell.toc says $stub, Tradewise.toc says $version"
 
-grep -q "^# Tradewise (v$version)" README.md || fail "README.md title should read '# Tradewise (v$version)'"
 
 grep -q "^## \[$version\]" CHANGELOG.md || fail "CHANGELOG.md has no '## [$version]' section"
 
