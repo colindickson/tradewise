@@ -9,6 +9,23 @@ GitHub release notes.
 
 ## [Unreleased]
 
+### Fixed
+- **Baganator: bag markers no longer linger on empty slots.** Baganator hides its corner
+  widgets on every redraw and skips empty slots, but the green glow was drawn on the item
+  button, so it stayed after you sold or moved the reagent (and when you turned the widget
+  off). The glow now lives inside the corner widget and comes and goes with it.
+- **BetterBags: marks are cleared when a button goes back to BetterBags' pool**
+  (`item/Clearing`), so a reused button never shows an old mark.
+- **Square minimaps (ElvUI's default, and other minimap addons):** the minimap button now
+  follows the minimap's shape (`GetMinimapShape`, the convention LibDBIcon uses) instead of
+  floating inside a square minimap's corners.
+- **Bag marker glow fits the button size** of addons that let you resize slots (ElvUI,
+  Bagnon), instead of keeping the size the button had the first time.
+
+### Added
+- `/tw debug` lists the bag addons that are loaded and whether Tradewise's markers hooked
+  into each one, and says when ElvUI is loaded and which minimap shape it reports.
+
 ## [0.20.0] - 2026-11-30
 
 ### Changed

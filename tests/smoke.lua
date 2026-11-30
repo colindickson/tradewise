@@ -695,6 +695,31 @@ do
   assert(not b:IsShown() and ns.db.minimap.hide, "/cos minimap hides the button")
   ns.Options.Set("minimapButton", true)
   assert(b:IsShown(), "option shows it again")
+  -- square minimaps (ElvUI's default): the button sits on the edge, out at the corner, not inside
+  local O = ns.Options
+  local x, y = O.MinimapOffset(45, 140, 140, "ROUND")
+  assert(math.abs(x - 75 * math.cos(math.rad(45))) < 0.01 and math.abs(y - x) < 0.01, "round: on the circle")
+  x, y = O.MinimapOffset(45, 140, 140, "SQUARE")
+  local corner = (math.sqrt(2 * 75 * 75) - 10) * math.cos(math.rad(45)) -- LibDBIcon's corner spot
+  assert(math.abs(x - corner) < 0.01 and math.abs(y - corner) < 0.01 and x > 75 * math.cos(math.rad(45)) + 10,
+    "square: out in the corner, got " .. x .. ", " .. y)
+  x, y = O.MinimapOffset(0, 140, 140, "SQUARE")
+  assert(math.abs(x - 75) < 0.01 and math.abs(y) < 0.01, "square: middle of the right edge")
+  x, y = O.MinimapOffset(225, 140, 140, "CORNER-TOPRIGHT") -- bottom-left quarter is square there
+  assert(math.abs(x + corner) < 0.01 and math.abs(y + corner) < 0.01, "corner shapes use the square rule off the round corner")
+  x = O.MinimapOffset(45, 140, 140, "CORNER-TOPRIGHT")
+  assert(math.abs(x - 75 * math.cos(math.rad(45))) < 0.01, "the round corner stays round")
+  assert(O.MinimapOffset(45, 140, 140, "UNKNOWN") == O.MinimapOffset(45, 140, 140, "ROUND"), "unknown shapes count as round")
+  GetMinimapShape = function() return "SQUARE" end
+  ns.db.minimap.angle = 45; ns.Options.Set("minimapButton", true)
+  b.points = {}; rawget(b, "scripts").OnDragStop(b) -- no-op, then re-place through the public path
+  GetCursorPosition = function() return 1000, 1000 end
+  Minimap.GetCenter = function() return 0, 0 end
+  Minimap.GetEffectiveScale = function() return 1 end
+  rawget(b, "scripts").OnDragStart(b); rawget(b, "scripts").OnUpdate(b)
+  local p = b.points[#b.points]
+  assert(p and math.abs(p[4] - corner) < 0.01 and math.abs(p[5] - corner) < 0.01, "dragging on a square minimap follows its edge")
+  GetMinimapShape, GetCursorPosition, Minimap.GetCenter, Minimap.GetEffectiveScale = nil, nil, nil, nil
 end
 -- Tab on the profession window
 do
@@ -808,7 +833,9 @@ do
   }
   LibStub = function(name) return libs[name] end
   -- Bagnon
-  BagBrother = { Item = { Update = function() end } }
+  -- Item.Update, and ContainerItem.Update calling it through Poncho's Super (looked up at call time)
+  BagBrother = { Item = { Update = function(self, info) self.info = info or self.info end } }
+  BagBrother.ContainerItem = { Update = function(self, ...) BagBrother.Item.Update(self, ...); self.cooldownDone = true end }
   -- ArkInventory
   ArkInventory = { Frame_Item_Update_Overlays = function() end, Frame_Item_GetDB = function(f) return { h = f.link } end }
   C_Item.GetItemInfoInstant = function(link) return tonumber(link:match("item:(%d+)")) end
@@ -824,22 +851,49 @@ do
   for _, k in ipairs({ "Baganator", "BetterBags", "Bagnon", "AdiBags", "ArkInventory", "ElvUI", "Tukui" }) do
     assert(ns.Tooltip.BagHooks[k], k .. " should be hooked")
   end
-  -- Baganator corner widget
+  -- Baganator corner widget. Baganator hides every widget before a redraw, calls onUpdate
+  -- only for slots with an item, and shows the widget when it returns true. The glow must
+  -- belong to the widget, so hiding the widget (empty slot, widget turned off) hides it too.
   local ib = btn()
-  local icon = widgetSpec.onInit(ib)
-  assert(widgetSpec.onUpdate(icon, { itemID = 4306 }) == true and icon.glow:IsShown(), "Baganator: silk marked")
-  assert(widgetSpec.onUpdate(icon, { itemID = 7048 }) == false and not icon.glow:IsShown(), "Baganator: hood not marked")
-  assert(widgetSpec.pos.corner == "top_left")
+  local realCreateFrame = CreateFrame
+  CreateFrame = function(...)
+    local f = realCreateFrame(...)
+    f.CreateTexture = function(self) local t = widget(); t.owner = self; return t end
+    return f
+  end
+  local w = widgetSpec.onInit(ib)
+  CreateFrame = realCreateFrame
+  assert(w.icon and w.glow and w.glow.owner == w, "Baganator: the glow belongs to the corner widget")
+  assert(not ib.cosMark, "Baganator: nothing drawn on the item button itself")
+  local function baganatorDraw(details)
+    w:Hide()
+    if details.itemID and widgetSpec.onUpdate(w, details) then w:Show() end
+  end
+  baganatorDraw({ itemID = 4306 })
+  assert(w:IsShown(), "Baganator: silk marked")
+  baganatorDraw({ itemID = 7048 })
+  assert(not w:IsShown(), "Baganator: hood not marked")
+  baganatorDraw({ itemID = 4306 }); baganatorDraw({})
+  assert(not w:IsShown(), "Baganator: an emptied slot loses its mark (glow included)")
+  assert(widgetSpec.pos.corner == "top_left" and widgetSpec.pos.priority == 1, "Baganator: {corner, priority} default position")
   -- BetterBags
   local deco = btn()
   bbHandlers["item/Updated"](nil, { GetItemData = function() return { itemInfo = { itemID = 4306 } } end }, deco)
   assert(deco.cosMark and deco.cosMark.icon:IsShown(), "BetterBags: silk marked")
   bbHandlers["item/Updated"](nil, { isFreeSlot = true, GetItemData = function() return {} end }, deco)
   assert(not deco.cosMark.icon:IsShown(), "BetterBags: empty slot unmarked")
+  bbHandlers["item/Updated"](nil, { GetItemData = function() return { itemInfo = { itemID = 4306 } } end }, deco)
+  bbHandlers["item/Clearing"](nil, {}, deco)
+  assert(not deco.cosMark.icon:IsShown(), "BetterBags: a button returned to the pool is unmarked")
   -- Bagnon
   local bn = btn(); bn.info = { itemID = 4306 }
   BagBrother.Item.Update(bn)
   assert(bn.cosMark and bn.cosMark.icon:IsShown(), "Bagnon: silk marked")
+  local bc = btn()
+  BagBrother.ContainerItem.Update(bc, { itemID = 4306 })
+  assert(bc.cosMark and bc.cosMark.icon:IsShown(), "Bagnon: bag slots (ContainerItem) marked through Item.Update")
+  BagBrother.ContainerItem.Update(bc, {})
+  assert(not bc.cosMark.icon:IsShown(), "Bagnon: emptied slot unmarked")
   -- AdiBags
   local ad = btn(); ad.itemId = 4306
   adiHandler("AdiBags_UpdateButton", ad)
@@ -861,6 +915,14 @@ do
   assert(not bn.cosMark.icon:IsShown() and not es.cosMark.icon:IsShown(), "option clears marks everywhere")
   ns.Options.Set("bagMarks", true)
   assert(bn.cosMark.icon:IsShown(), "option brings marks back")
+  -- /tw debug names what got hooked, and a bag addon that loaded but couldn't be hooked
+  C_AddOns.IsAddOnLoaded = function(name) return name == "Baganator" or name == "Bagnon" end
+  local status = ns.Tooltip.BagStatus()
+  assert(status:find("Baganator hooked") and status:find("ElvUI bags hooked"), status)
+  ns.Tooltip.BagHooks.Bagnon = nil
+  assert(ns.Tooltip.BagStatus():find("Bagnon loaded but NOT hooked"), ns.Tooltip.BagStatus())
+  ns.Tooltip.BagHooks.Bagnon = true
+  C_AddOns.IsAddOnLoaded = nil
   C_Container.GetContainerItemInfo = oldInfo
   Baganator, BagBrother, ArkInventory, ElvUI, Tukui, LibStub = nil, nil, nil, nil, nil, nil
 end

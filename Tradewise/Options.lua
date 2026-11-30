@@ -260,11 +260,44 @@ end
 ---------------------------------------------------------------------------
 -- Minimap button (drag it around the edge; /tw minimap or the options hide it)
 ---------------------------------------------------------------------------
+-- Which quarters of the minimap are round, per GetMinimapShape() (the convention
+-- LibDBIcon and minimap addons share). ElvUI's minimap is SQUARE unless set to circle:
+-- on a square edge the button is pushed out to the corner instead of floating inside it.
+-- Quarters: 1 bottom-right, 2 bottom-left, 3 top-right, 4 top-left.
+local SHAPES = {
+  ROUND = { true, true, true, true }, SQUARE = { false, false, false, false },
+  ["CORNER-TOPLEFT"] = { false, false, false, true }, ["CORNER-TOPRIGHT"] = { false, false, true, false },
+  ["CORNER-BOTTOMLEFT"] = { false, true, false, false }, ["CORNER-BOTTOMRIGHT"] = { true, false, false, false },
+  ["SIDE-LEFT"] = { false, true, false, true }, ["SIDE-RIGHT"] = { true, false, true, false },
+  ["SIDE-TOP"] = { false, false, true, true }, ["SIDE-BOTTOM"] = { true, true, false, false },
+  ["TRICORNER-TOPLEFT"] = { false, true, true, true }, ["TRICORNER-TOPRIGHT"] = { true, false, true, true },
+  ["TRICORNER-BOTTOMLEFT"] = { true, true, false, true }, ["TRICORNER-BOTTOMRIGHT"] = { true, true, true, false },
+}
+
+-- The button's offset from the minimap's centre at `angle` degrees.
+function Options.MinimapOffset(angle, w, h, shape)
+  local a = math.rad(angle)
+  local x, y, q = math.cos(a), math.sin(a), 1
+  if x < 0 then q = q + 1 end
+  if y > 0 then q = q + 2 end
+  local wr, hr = (w or 140) / 2 + 5, (h or w or 140) / 2 + 5
+  if (SHAPES[shape or "ROUND"] or SHAPES.ROUND)[q] then return x * wr, y * hr end
+  local dw, dh = math.sqrt(2 * wr * wr) - 10, math.sqrt(2 * hr * hr) - 10
+  return math.max(-wr, math.min(x * dw, wr)), math.max(-hr, math.min(y * dh, hr))
+end
+
 local function placeMinimap(b)
-  local a = math.rad(ns.db.minimap.angle or 205)
-  local r = (Minimap:GetWidth() or 140) / 2 + 5
+  local shape = "ROUND"
+  if GetMinimapShape then
+    local ok, s = pcall(GetMinimapShape)
+    if ok and type(s) == "string" then shape = s end
+  end
+  local w, h = Minimap:GetWidth(), Minimap:GetHeight()
+  if not w or w <= 0 then w = 140 end
+  if not h or h <= 0 then h = w end
+  local x, y = Options.MinimapOffset(ns.db.minimap.angle or 205, w, h, shape)
   b:ClearAllPoints()
-  b:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+  b:SetPoint("CENTER", Minimap, "CENTER", x, y)
 end
 
 function Options.UpdateMinimap()
