@@ -9,6 +9,8 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-11-30
+
 ### Fixed
 - **Baganator: bag markers no longer linger on empty slots.** Baganator hides its corner
   widgets on every redraw and skips empty slots, but the green glow was drawn on the item
@@ -110,6 +112,7 @@ GitHub release notes.
 
 Versions before 0.16.0 (including the Craft or Sell releases) were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.20.1...HEAD
+[0.20.1]: https://github.com/colindickson/tradewise/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/colindickson/tradewise/compare/v0.18.0...v0.20.0
 [0.18.0]: https://github.com/colindickson/tradewise/releases/tag/v0.18.0

@@ -1,6 +1,7 @@
 # Releasing Tradewise
 
-Releases are built by GitHub Actions. Pushing a tag such as `v0.19.0` runs the lint
+Releases are built by GitHub Actions. Merging a version bump to `main` (or pushing a tag
+such as `v0.19.0`) runs the lint
 and tests, builds `Tradewise-v0.19.0.zip` (the `Tradewise` and `CraftOrSell` folders)
 with the [BigWigs packager](https://github.com/BigWigsMods/packager) from `.pkgmeta`,
 and publishes a GitHub Release with that zip and the changelog notes.
@@ -13,12 +14,10 @@ and publishes a GitHub Release with that zip and the changelog notes.
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [0.19.0] - YYYY-MM-DD`, add a new
      empty `## [Unreleased]` above it, and update the compare links at the bottom.
 2. Check it locally (optional): `scripts/version.sh`, `scripts/test.sh`, `scripts/package.sh`.
-3. Merge to `main`, then tag and push:
-   ```sh
-   git checkout main && git pull
-   git tag v0.19.0
-   git push origin v0.19.0
-   ```
+3. Merge to `main`. The **Release** workflow sees that `v0.19.0` doesn't exist yet,
+   runs the checks, creates the tag on that commit and publishes the release. Nobody
+   needs to push a tag. (Pushing a tag by hand still works, and so does running the
+   workflow from the Actions tab.)
 4. Watch the **Release** workflow in the Actions tab. The zip appears on the
    [Releases page](https://github.com/colindickson/tradewise/releases).
 
@@ -26,8 +25,9 @@ A tag with a suffix, such as `v0.19.0-beta.1`, is published as a pre-release; it
 version must be `0.19.0`.
 
 If the tag doesn't match the TOC version, or the changelog has no section for it, the
-workflow fails before anything is published. Fix it, delete the tag
-(`git push --delete origin v0.19.0 && git tag -d v0.19.0`) and tag again.
+workflow fails before anything is published. Fix it on `main`; if a tag was already
+pushed, delete it (`git push --delete origin v0.19.0 && git tag -d v0.19.0`) first.
+A push to `main` that doesn't change the version does nothing, because its tag exists.
 
 ## Version numbers
 

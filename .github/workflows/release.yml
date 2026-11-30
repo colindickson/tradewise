@@ -1,23 +1,63 @@
 name: Release
 
+# A release happens either way:
+# - a version bump merged to main whose vX.Y.Z tag doesn't exist yet: this workflow
+#   creates the tag itself and publishes it, or
+# - someone pushes a vX.Y.Z tag by hand.
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    name: Decide whether to release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      create: ${{ steps.plan.outputs.create }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Find the tag to release
+        id: plan
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            echo "create=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tag="v$(scripts/version.sh)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists, nothing to release"
+          else
+            echo "$tag is new: releasing it"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "create=true" >> "$GITHUB_OUTPUT"
+          fi
+
   ci:
     name: CI
+    needs: plan
+    if: needs.plan.outputs.tag != ''
     uses: ./.github/workflows/ci.yml
 
   release:
     name: Publish GitHub Release
-    needs: ci
+    needs: [plan, ci]
+    if: needs.plan.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,7 +65,13 @@ jobs:
 
       - name: Check the tag matches the TOC version and changelog
         id: version
-        run: echo "version=$(scripts/version.sh "$GITHUB_REF_NAME")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(scripts/version.sh "$TAG")" >> "$GITHUB_OUTPUT"
+
+      - name: Create the tag
+        if: needs.plan.outputs.create == 'true'
+        run: |
+          git tag "$TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
 
       - name: Build zip with the BigWigs packager (.pkgmeta)
         uses: BigWigsMods/packager@v2
@@ -54,8 +100,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.zip }}" \
-            --title "Tradewise ${GITHUB_REF_NAME#v}" \
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" "${{ steps.pkg.outputs.zip }}" \
+            --title "Tradewise ${TAG#v}" \
             --notes-file notes.md \
             --verify-tag $prerelease
