@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Craft or Sell (now Tradewise)
 ## Notes: Carries your old Craft or Sell data over to Tradewise. Delete this folder once Tradewise says your data came along.
-## Version: 0.20.0
+## Version: 0.20.1
 ## Author: Colin
 ## SavedVariables: CraftOrSellDB
 ## X-Website: https://github.com/colindickson/tradewise
