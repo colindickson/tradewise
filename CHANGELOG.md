@@ -9,6 +9,8 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-11-30
+
 ### Changed
 - **Weekday patterns are only claimed when they beat the noise.** Each weekday now uses the
   median of its days, and a shuffle test (200 random relabellings) must say the weekdays
@@ -91,5 +93,6 @@ GitHub release notes.
 
 Versions before 0.16.0 (including the Craft or Sell releases) were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/colindickson/tradewise/compare/v0.18.0...v0.20.0
 [0.18.0]: https://github.com/colindickson/tradewise/releases/tag/v0.18.0
