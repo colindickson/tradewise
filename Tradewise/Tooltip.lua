@@ -303,6 +303,79 @@ local function onRecipeLeave(button)
   end
 end
 
+-- Profit per craft on each recipe in the profession window's list ("+1g 20s"),
+-- left of the GUIDE / NEXT badge. Orange when a reagent has no price.
+local function elementInfo(button, node)
+  local data = node and node.GetData and node:GetData()
+  if not data and button.GetElementData then
+    local ed = button:GetElementData()
+    data = ed and ed.GetData and ed:GetData() or (ed and ed.data)
+  end
+  return data and data.recipeInfo
+end
+
+function Tooltip.ProfitText(recipeID)
+  if not (ns.Recipes.Get(recipeID)) then return nil end
+  local res = ns.Recipes.Evaluate(recipeID, 1, true)
+  if not res or (res.recipe and res.recipe.isEnchant) then return nil end
+  if not res.diff then return "no price", GREY end
+  local text = signed(res.diff)
+  if not res.certain then return text .. "?", { 1, 0.64, 0.23 } end
+  return text, res.diff >= 0 and GREEN or RED
+end
+
+function Tooltip.ProfitButton(button, node, fromInit)
+  if not button then return end
+  local label = type(button.Label) == "table" and button.Label or nil
+  if fromInit and label and label.GetWidth then
+    local ok, w = pcall(label.GetWidth, label)
+    button.__twLabelW = ok and type(w) == "number" and w > 0 and w or nil
+  end
+  local info = elementInfo(button, node)
+  local text, col
+  if ns.db and ns.db.recipeProfit ~= false and info and info.recipeID then
+    text, col = Tooltip.ProfitText(info.recipeID)
+  end
+  local fs = button.twProfit
+  if not text then
+    if fs then fs:Hide() end
+    if button.__twLabelW and label then pcall(label.SetWidth, label, button.__twLabelW) end
+    return
+  end
+  if not fs then
+    fs = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetJustifyH("RIGHT")
+    button.twProfit = fs
+  end
+  fs:ClearAllPoints()
+  local badge = button.twGuide
+  if badge and badge.IsShown and badge:IsShown() then
+    fs:SetPoint("RIGHT", badge, "LEFT", -4, 0)
+  else
+    fs:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+  end
+  fs:SetText(text)
+  fs:SetTextColor(col[1], col[2], col[3])
+  fs:Show()
+  -- keep the recipe name clear of the number
+  if button.__twLabelW and label then
+    local tw = (fs.GetStringWidth and fs:GetStringWidth()) or 50
+    local room = button.__twLabelW - tw - ((badge and badge.IsShown and badge:IsShown()) and 50 or 4)
+    if room > 60 then pcall(label.SetWidth, label, room) end
+  end
+end
+
+function Tooltip.RefreshRecipeProfits()
+  local pf = ProfessionsFrame
+  local page = pf and pf.CraftingPage
+  local list = type(page) == "table" and page.RecipeList
+  local box = type(list) == "table" and list.ScrollBox
+  if type(box) == "table" and box.ForEachFrame then
+    pcall(box.ForEachFrame, box, function(frame) Tooltip.ProfitButton(frame) end)
+  end
+end
+ns.On("REFRESH", function() Tooltip.RefreshRecipeProfits() end)
+
 local hooked = false
 function Tooltip.HookRecipeList()
   local mixin = ProfessionsRecipeListRecipeMixin
@@ -312,7 +385,13 @@ function Tooltip.HookRecipeList()
   if mixin.OnEnter then hooksecurefunc(mixin, "OnEnter", onRecipeEnter) end
   if mixin.OnLeave then hooksecurefunc(mixin, "OnLeave", onRecipeLeave) end
   -- leveling guide badges (GUIDE / NEXT) on the recipe buttons
-  if mixin.Init then hooksecurefunc(mixin, "Init", function(button, node) if ns.Guides then ns.Guides.BadgeButton(button, node) end end) end
+  -- and the profit per craft left of them
+  if mixin.Init then
+    hooksecurefunc(mixin, "Init", function(button, node)
+      if ns.Guides then ns.Guides.BadgeButton(button, node) end
+      Tooltip.ProfitButton(button, node, true)
+    end)
+  end
 end
 
 local f = CreateFrame("Frame")

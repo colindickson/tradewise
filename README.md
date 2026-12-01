@@ -286,6 +286,7 @@ Item tooltips are short by default: the sell-raw price, the best recipe for a ma
   - **Chains:** Silk Cloth lists "Azure Silk Hood via Bolt of Silk Cloth", valued as if you craft the bolts yourself (up to 3 crafts deep by default), and "can make" counts the raw material plus intermediates you already hold (9 bolts count as 36 Silk Cloth).
   - A `*` means another reagent has no price, so that gain is overstated.
 - **Recipes in the profession window list:** mats value, crafted value, what crafting adds per craft, and the total for what you can make now. Guide recipes also say where they sit in the leveling guide.
+- **Profit in the recipe list:** each recipe in the profession window's list shows what one craft earns over selling its mats ("+1g 20s", green or red), left of any GUIDE or NEXT badge. Orange with a `?` means a reagent has no price; "no price" means the crafted item has none.
 - **Crafted items:** the same comparison for one craft.
 - **Used by:** every crafting reagent gets a line like "Used by: Engineering, First Aid, Tailoring", listing each profession with any recipe that needs it, whether or not you know those recipes. Your own professions are green. The list comes from the Forever game data (593 reagents, including Forever's new recipes) and is built into the addon, so it needs no scanning.
 - **Price trends:** see [Price trends](#price-trends).
@@ -353,6 +354,7 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | Tooltips | Add Tradewise lines to item tooltips | On |
 | | Always show the full details (off = short, Shift for more) | Off |
 | | Show which professions use a reagent | On |
+| | Show profit per craft in the profession window | On |
 | | Mark reagents for your professions in your bags | On |
 | | Recipes listed for a material, 1-10 | 5 |
 | | Crafting chain depth, 1-4 (1 = direct uses only) | 3 |

@@ -1159,6 +1159,18 @@ do
   local btn3 = widget()
   G.BadgeButton(btn3, { GetData = function() return { recipeInfo = { recipeID = 2, name = "Linen Belt" } } end })
   assert(not btn3.twGuide, "no badge off the guide")
+  -- profit per craft on recipe buttons
+  local T = ns.Tooltip
+  local pt = T.ProfitText(8786)
+  assert(pt and pt:find("^[+-]"), "profit text for the hood: " .. tostring(pt))
+  T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end }, true)
+  assert(btn.twProfit and btn.twProfit:IsShown() and btn.twProfit.text == pt, "profit shown on the button")
+  T.ProfitButton(btn3, { GetData = function() return { recipeInfo = { recipeID = 999999, name = "Unknown" } } end }, true)
+  assert(not btn3.twProfit, "no profit for a recipe Tradewise doesn't know")
+  ns.Options.Set("recipeProfit", false)
+  T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end })
+  assert(not btn.twProfit:IsShown(), "option hides the profit")
+  ns.Options.Set("recipeProfit", true)
   -- the option turns it all off
   ns.Options.Set("coach", false)
   assert(not bar:IsShown(), "option hides the bar")

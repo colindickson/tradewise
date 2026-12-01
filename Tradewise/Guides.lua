@@ -388,7 +388,10 @@ end
 function Coach.Badges()
   local list = recipeList()
   local box = list and list.ScrollBox
-  if type(box) == "table" and box.ForEachFrame then pcall(box.ForEachFrame, box, function(frame) Guides.BadgeButton(frame) end) end
+  if type(box) == "table" and box.ForEachFrame then pcall(box.ForEachFrame, box, function(frame)
+    Guides.BadgeButton(frame)
+    if ns.Tooltip and ns.Tooltip.ProfitButton then ns.Tooltip.ProfitButton(frame) end
+  end) end
 end
 
 -- Selects the guide's recipe in the profession window (once each time it opens).
