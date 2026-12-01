@@ -1,4 +1,4 @@
--- Run: lua5.1 tests/test_calc.lua  (from the craft-or-sell folder)
+-- Run: lua5.1 tests/test_calc.lua  (from the repo root)
 local Calc = dofile("Tradewise/Calc.lua")
 local fails = 0
 local function eq(name, got, want)

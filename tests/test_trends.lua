@@ -1,4 +1,4 @@
--- Run: lua5.1 tests/test_trends.lua (from the craft-or-sell folder)
+-- Run: lua5.1 tests/test_trends.lua (from the repo root)
 local T = dofile("Tradewise/Trends.lua")
 local fails = 0
 local function ok(name, cond, extra)

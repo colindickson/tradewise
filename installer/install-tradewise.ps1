@@ -3,7 +3,7 @@
 
   It looks for the newest Tradewise*.zip in your Downloads folder (so
   "Tradewise (1).zip" from a repeat download works too), checks it, and
-  replaces the Tradewise and CraftOrSell folders in AddOns with its contents.
+  replaces the Tradewise folder in AddOns with its contents.
   Your saved data lives in the WTF folder and is never touched.
 
   Usage:
@@ -69,7 +69,7 @@ try {
   $oldFiles = Get-FileList $oldDir
   $newFiles = Get-FileList (Join-Path $tmp 'Tradewise')
 
-  # 3. Replace each addon folder in the zip (Tradewise, CraftOrSell stub)
+  # 3. Replace each addon folder in the zip
   foreach ($folder in Get-ChildItem -Path $tmp -Directory) {
     $dest = Join-Path $AddOns $folder.Name
     if (Test-Path $dest) { Remove-Item -Path $dest -Recurse -Force }

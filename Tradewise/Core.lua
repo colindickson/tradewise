@@ -99,12 +99,6 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
 f:SetScript("OnEvent", function(self, event, name)
   if name ~= ADDON then return end
-  -- Renamed from Craft or Sell in v0.15: take over its saved data once. The small
-  -- CraftOrSell stub addon (shipped alongside) loads that old file as CraftOrSellDB.
-  if (TradewiseDB == nil or next(TradewiseDB) == nil) and type(CraftOrSellDB) == "table" and next(CraftOrSellDB) then
-    TradewiseDB = CraftOrSellDB
-    ns.migrated = true
-  end
   TradewiseDB = TradewiseDB or {}
   applyDefaults(TradewiseDB, defaults)
   ns.db = TradewiseDB
@@ -112,9 +106,6 @@ f:SetScript("OnEvent", function(self, event, name)
   if not ns.db.bankDefaultSet then ns.db.includeBank = true; ns.db.bankDefaultSet = true end
   self:UnregisterEvent("ADDON_LOADED")
   ns.Fire("READY")
-  if ns.migrated then
-    ns.Print("Craft or Sell is now Tradewise. Your prices, recipes, queue and settings came along. You can delete the CraftOrSell folder from your AddOns once you're happy.")
-  end
 end)
 
 SLASH_TRADEWISE1 = "/tw"

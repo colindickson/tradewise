@@ -1,5 +1,5 @@
 -- Loads every addon file against a fake WoW API and drives the panel and tooltips,
--- to catch Lua errors before you try it in game. Run from the craft-or-sell folder.
+-- to catch Lua errors before you try it in game. Run from the repo root.
 local frames, handlers = {}, {}
 local function widget()
   local w = { shown = false, text = "", points = {} }
@@ -386,7 +386,7 @@ do
   ns.Chart.Toggle(true)
   assert(not ns.Best.IsShown(), "opening the chart closes the best window on the right")
   ns.Chart.Toggle(false)
-  SlashCmdList.TRADEWISE("best"); assert(ns.Best.IsShown(), "/cos best opens the window")
+  SlashCmdList.TRADEWISE("best"); assert(ns.Best.IsShown(), "/tw best opens the window")
   ns.Best.Toggle(false)
   ns.UI.panel.GetLeft, ns.UI.panel.GetEffectiveScale = nil, nil
 end
@@ -548,10 +548,10 @@ do
   rawget(panel.queueBtn, "scripts").OnClick(panel.queueBtn)
   assert(ns.Queue.Count(ns.UI.state.recipeID) > 0, "panel Queue button queues the crafts shown")
   ns.Queue.Clear()
-  SlashCmdList.TRADEWISE("queue"); assert(ns.Best.IsShown() and ns.db.bestMode == "queue", "/cos queue")
-  SlashCmdList.TRADEWISE("level"); assert(ns.db.bestMode == "level", "/cos level")
+  SlashCmdList.TRADEWISE("queue"); assert(ns.Best.IsShown() and ns.db.bestMode == "queue", "/tw queue")
+  SlashCmdList.TRADEWISE("level"); assert(ns.db.bestMode == "level", "/tw level")
   ns.Best.Toggle(false); ns.db.bestMode = nil
-  SlashCmdList.TRADEWISE("start"); assert(panel.home.shown, "/cos start shows the start page")
+  SlashCmdList.TRADEWISE("start"); assert(panel.home.shown, "/tw start shows the start page")
   ns.UI.ShowRecipe(8786); assert(not panel.home.shown, "picking a recipe leaves the start page")
 end
 -- Docking beside the profession window clears its side tabs
@@ -623,7 +623,7 @@ lines = {}; tip.__cosItem = nil
 TooltipDataProcessor.fn(tip, { id = 4305 })
 assert(not table.concat(lines, "\n"):find("price trend"), "trend lines can be turned off")
 proxies.TRADEWISE_TRENDTOOLTIPS.set(true)
-SlashCmdList.TRADEWISE("options"); assert(opened == 77, "/cos options opens the page")
+SlashCmdList.TRADEWISE("options"); assert(opened == 77, "/tw options opens the page")
 Tradewise_OnAddonCompartmentClick("Tradewise", { buttonName = "RightButton" })
 -- Fallback panel when the settings list API is missing
 local saved = Settings; Settings = { RegisterCanvasLayoutCategory = function(p, n) return { panel = p, GetID = function() return 88 end } end,
@@ -692,7 +692,7 @@ do
   rawget(b, "scripts").OnClick(b, "LeftButton")
   assert(not panel:IsShown(), "second click closes it")
   SlashCmdList.TRADEWISE("minimap")
-  assert(not b:IsShown() and ns.db.minimap.hide, "/cos minimap hides the button")
+  assert(not b:IsShown() and ns.db.minimap.hide, "/tw minimap hides the button")
   ns.Options.Set("minimapButton", true)
   assert(b:IsShown(), "option shows it again")
   -- square minimaps (ElvUI's default): the button sits on the edge, out at the corner, not inside

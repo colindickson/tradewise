@@ -2,15 +2,14 @@
 
 Releases are built by GitHub Actions. Merging a version bump to `main` (or pushing a tag
 such as `v0.19.0`) runs the lint
-and tests, builds `Tradewise-v0.19.0.zip` (the `Tradewise` and `CraftOrSell` folders)
+and tests, builds `Tradewise-v0.19.0.zip` (the `Tradewise` folder)
 with the [BigWigs packager](https://github.com/BigWigsMods/packager) from `.pkgmeta`,
 and publishes a GitHub Release with that zip and the changelog notes.
 
 ## Steps
 
-1. Bump the version in all three places (CI checks they agree):
+1. Bump the version in both places (CI checks they agree):
    - `Tradewise/Tradewise.toc`: `## Version: 0.19.0`
-   - `CraftOrSell/CraftOrSell.toc`: `## Version: 0.19.0`
    - `CHANGELOG.md`: rename `## [Unreleased]` to `## [0.19.0] - YYYY-MM-DD`, add a new
      empty `## [Unreleased]` above it, and update the compare links at the bottom.
 2. Check it locally (optional): `scripts/version.sh`, `scripts/test.sh`, `scripts/package.sh`.
