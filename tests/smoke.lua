@@ -377,6 +377,21 @@ do
   rawget(TradewiseBest.rows[1], "scripts").OnClick(TradewiseBest.rows[1])
   assert(ns.UI.state.recipeID == 8786, "clicking a row opens the recipe")
   rawget(TradewiseBest.rows[1], "scripts").OnEnter(TradewiseBest.rows[1])
+  -- the search box: recipe, crafted item or reagent names
+  ns.Best.SetFilter("Silk Cloth")
+  rows = ns.Best.Rows()
+  local found = {}
+  for _, e in ipairs(rows) do found[e.recipeID] = true end
+  assert(found[3865] and found[8762] and found[8786], "\"Silk Cloth\" finds the bolt, the headband and the hood (made from Bolts of Silk Cloth)")
+  assert(TradewiseBest.foot.text:find("match \"silk cloth\"", 1, true), "the footer counts the matches: " .. tostring(TradewiseBest.foot.text))
+  ns.Best.SetFilter("headband")
+  rows = ns.Best.Rows(); assert(#rows == 1 and rows[1].recipeID == 8762, "a crafted item's name finds its recipe")
+  ns.Best.SetFilter("BLUE DYE")
+  rows = ns.Best.Rows(); assert(#rows == 1 and rows[1].recipeID == 8786, "a reagent's name finds its recipes, any case")
+  ns.Best.SetFilter("nothing like this")
+  assert(#ns.Best.Rows() == 0 and TradewiseBest.empty.text:find("Clear the search box", 1, true), "no match says how to get back")
+  ns.Best.SetFilter("")
+  assert(#ns.Best.Rows() >= 3, "clearing the search shows everything again")
   -- no room on the left: it takes the chart's place, and the chart closes
   ns.Best.Toggle(false)
   ns.Chart.Toggle(true)

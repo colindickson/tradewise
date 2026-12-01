@@ -23,13 +23,16 @@ local MAX_COLS = 8
 
 local win
 local offset = 0                         -- scroll position, in rows
+local filter = ""                        -- the search box's text, lower case (not saved)
 
 local function color(hex, s) return "|cff" .. hex .. s .. "|r" end
 local function money(c) return C.FormatMoney(math.floor(c + 0.5)) end
 local function signed(c) return (c >= 0 and "+" or "-") .. money(math.abs(c)) end
 local function pctText(p) return ("%+d%%"):format(math.floor(p * 100 + (p >= 0 and 0.5 or -0.5))) end
+-- An empty cell: a grey dash. Hover the row for why it's empty.
+local BLANK = color(DIM, "-")
 local function rateText(r)
-  if not r or not r.perDay then return color(DIM, "?") end
+  if not r or not r.perDay then return BLANK end
   local n = r.perDay
   local s = n >= 10 and ("%d"):format(math.floor(n + 0.5)) or ("%.1f"):format(n)
   return r.source == "market" and color(DIM, "~") .. s or s
@@ -87,6 +90,27 @@ local VIEW_ORDER = { "bags", "buy", "queue", "level" }
 local NAME_X, NAME_W = 14, 214
 
 local function modeOf() local m = ns.db.bestMode or "bags"; return VIEWS[m] and m or "bags" end
+
+-- Does a recipe match the search text? Its crafted item's name, the recipe's own name
+-- and its reagents' names all count, so "silk" finds everything made from silk.
+function Best.Matches(e, text)
+  if not text or text == "" then return true end
+  local function has(s) return s and s:lower():find(text, 1, true) ~= nil end
+  if has(e.name) then return true end
+  local r = ns.db.recipes[e.recipeID]
+  if not r then return false end
+  if has(r.name) then return true end
+  for _, rg in ipairs(r.reagents or {}) do
+    if has((C_Item.GetItemInfo(rg.itemID))) then return true end
+  end
+  return false
+end
+
+function Best.SetFilter(text)
+  filter = strtrim((text or "")):lower()
+  offset = 0
+  Best.Refresh()
+end
 
 ---------------------------------------------------------------------------
 -- data
@@ -187,6 +211,7 @@ function Best.Rows()
   end
   local profs, seen = {}, {}
   local rows = {}
+  local unfiltered = 0                   -- rows the search box hid
   for _, e in ipairs(all) do
     if not seen[e.profession] then seen[e.profession] = true; table.insert(profs, e.profession) end
     local keep = not db.bestProf or db.bestProf == e.profession
@@ -208,6 +233,7 @@ function Best.Rows()
         keep = st == "missing" or (main and main > 0)
       end
     end
+    if keep and filter ~= "" and not Best.Matches(e, filter) then keep = false; unfiltered = unfiltered + 1 end
     if keep then table.insert(rows, e) end
   end
   table.sort(profs)
@@ -236,7 +262,7 @@ function Best.Rows()
     if (va == nil) ~= (vb == nil) then return va ~= nil end
     return a.name < b.name
   end)
-  return rows, profs, allChars, #all, key, desc
+  return rows, profs, allChars, #all, key, desc, unfiltered
 end
 
 ---------------------------------------------------------------------------
@@ -730,6 +756,18 @@ local function create()
     table.insert(win.modes, b)
   end
 
+  -- search, between the title and the view tabs: filters every view
+  local search = CreateFrame("EditBox", "TradewiseBestSearch", win, "SearchBoxTemplate")
+  search:SetSize(180, 20)
+  search:SetPoint("TOPRIGHT", win, "TOPRIGHT", x - 12, -10)
+  search:SetAutoFocus(false)
+  if type(search.Instructions) == "table" then search.Instructions:SetText("Find a recipe or mat") end
+  search:HookScript("OnTextChanged", function(self) Best.SetFilter(self:GetText()) end)
+  search:HookScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); Best.SetFilter("") end)
+  search:HookScript("OnEnterPressed", function(self) self:ClearFocus() end)
+  UI.Hint(search, "Find a recipe or mat", "Shows only recipes whose name, crafted item or reagents match. \"silk\" finds everything made from silk.")
+  win.search = search
+
   -- profession chips and the gains-only switch
   win.chips = {}
   for i = 1, MAX_CHIPS do
@@ -876,7 +914,7 @@ local function fillRow(r, e, mode, view, xs, maxBar, first, selected)
           b:ClearAllPoints(); b:SetPoint("LEFT", x + col.w - 36, 0)
           b:SetWidth(math.max(2, 34 * v / maxBar)); b:Show()
         end
-      elseif ok then cell:SetText(color(DIM, "?")) end
+      elseif ok then cell:SetText(BLANK) end
     elseif kind == "cost" then
       if v then cell:SetText((v < 0 and color(WIN, "gain ") or "") .. money(math.abs(v))) end
     elseif kind == "pct" then
@@ -886,7 +924,7 @@ local function fillRow(r, e, mode, view, xs, maxBar, first, selected)
     elseif kind == "days" then
       if v then cell:SetText(v < 0.95 and color(WIN, "< 1") or (v >= 99.5 and color(LOSE, "99+") or
         color(v > 14 and WARN or "ffffff", ("%d"):format(math.floor(v + 0.5)))))
-      elseif (e.stock or 0) > 0 then cell:SetText(color(DIM, "?")) end
+      elseif (e.stock or 0) > 0 then cell:SetText(BLANK) end
     elseif kind == "trend" then
       cell:SetText("")
       if ok then
@@ -928,7 +966,7 @@ local function fillRow(r, e, mode, view, xs, maxBar, first, selected)
     if e.status ~= "ok" then for c = 2, #view.cols do r.cells[c]:SetText("") end end
     if e.perPoint then good = e.perPoint <= 0 end
   elseif mode == "queue" and e.buy.status == "missing" then
-    r.cells[6]:SetText(color(WARN, "?"))
+    r.cells[6]:SetText(color(WARN, "no price"))
   end
   r.bg:SetColorTexture(0.24, 0.81, 0.42, (e.recipeID == selected) and 0.16 or ((first and (good or (mode == "level" and ok))) and 0.08 or 0))
 end
@@ -939,11 +977,11 @@ function Best.Refresh()
   local mode = modeOf()
   local view = VIEWS[mode]
   for _, b in ipairs(win.modes) do b:SetActive(b.mode == mode) end
-  local rows, profs, allChars, total, key, desc = Best.Rows()
+  local rows, profs, allChars, total, key, desc, hidden = Best.Rows()
   if db.bestProf then
     local found = false
     for _, p in ipairs(profs) do if p == db.bestProf then found = true end end
-    if not found then db.bestProf = nil; rows, profs, allChars, total, key, desc = Best.Rows() end
+    if not found then db.bestProf = nil; rows, profs, allChars, total, key, desc, hidden = Best.Rows() end
   end
 
   -- chips (with skill levels in Leveling)
@@ -1014,6 +1052,7 @@ function Best.Refresh()
   local empty = ""
   if #rows == 0 then
     if total == 0 then empty = "Open each of your profession windows once so I can learn your recipes."
+    elseif filter ~= "" and hidden > 0 then empty = ("Nothing matches \"%s\". Clear the search box to see everything."):format(filter)
     elseif mode == "queue" then empty = "Nothing queued. Use the + beside a recipe in the other views to queue crafts."
     else empty = "Nothing to show with these filters." end
   end
@@ -1055,6 +1094,9 @@ function Best.Refresh()
     win.scroll:ClearAllPoints(); win.scroll:SetPoint("BOTTOMRIGHT", -16, 18)
   end
   if allChars then foot = "Open each profession window once on this character so only its recipes show." end
+  if filter ~= "" then
+    foot = ("%d of %d match \"%s\". "):format(#rows, #rows + hidden, filter) .. foot
+  end
   win.foot:SetText(foot)
   win.foot:SetWidth(isQueue and (WIDTH - 320) or (WIDTH - 200))
   win.scroll:SetText(#rows > visible and ("%d-%d of %d (scroll)"):format(offset + 1, math.min(#rows, offset + visible), #rows) or "")

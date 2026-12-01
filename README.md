@@ -133,10 +133,12 @@ Open it with the **Best crafts** button beside the search box, `/tw best`, or sh
 
 Common controls:
 
+- **Search:** type in the box beside the title to show only recipes whose name, crafted item or reagents match ("silk" finds everything made from silk). It filters every view; the footer says how many match. Escape clears it.
 - Click a column header to sort, and again to reverse.
 - **Profession chips** filter the list (in Leveling they show your skill, e.g. "Tailoring 128/150").
 - **Only gains** hides recipes that lose money or that you can't make. In Leveling it becomes **Known colours** and hides recipes whose colour isn't known yet.
 - Recipes missing a price stay in the list, sorted below the rest, and name the item with no price, so you can fix it.
+- A grey dash is an empty cell, such as a sale rate with no sales or scans yet. Hover the row for why.
 - Enchants aren't in the money views, since their value is the tip.
 - Click a recipe to open it in the panel. Hover a row for the details behind its numbers. Scroll with the mouse wheel.
 - The window opens on the panel's left when there's room. When the panel is docked beside the profession window or auction house, it opens on the right in place of the chart.
