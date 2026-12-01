@@ -36,7 +36,7 @@ The slash command is `/tw`.
 | World of Warcraft: Forever client | Yes | The TOC targets interface `16001`. |
 | [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (the Forever build) | Strongly recommended | Supplies every auction price, the daily price history behind the charts and trends, disenchant values, shopping lists and price searches. Without it Tradewise still works, but you type prices in yourself. |
 | A bag addon | No | Bag markers work with the default bags and with BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. |
-| ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it. |
+| ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it, and Tradewise's windows take ElvUI's look. |
 
 Tradewise talks to Auctionator only through its public API, so Auctionator updates don't break it. The one exception is reading price history, which falls back to Tradewise's own price log if Auctionator ever changes it (see [Troubleshooting](#troubleshooting-and-known-limits)).
 
@@ -72,7 +72,7 @@ The TOC says interface `16001`, Forever's beta build. If the addon shows as out 
 3. Visit your bank once so your banked mats count.
 4. Click any recipe in the profession window. The panel opens beside it with a verdict.
 
-Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner, or `/tw start`) shows the **start page**: a short checklist of whether you have prices, which professions it has learned and whether your bank is counted, each with what to do next. Three buttons below it go to your best crafts, a crafting session (the queue) and leveling. Hover **?** for a one-glance guide to the panel.
+Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner, or `/tw start`) shows the **start page**: a short checklist of whether you have prices, which professions it has learned and whether your bank is counted, each with what to do next. Each step is green when it's done, amber when it needs a look and grey when it's optional, and the corner counts how many are done. Items with no price are named, and with the auction house open a **Search it** button searches Auctionator for them. Three buttons below it go to your best crafts, a crafting session (the queue) and leveling. Hover **?** for a one-glance guide to the panel.
 
 ## Opening Tradewise
 
@@ -92,6 +92,7 @@ The panel compares three things you can do with the mats for a recipe.
 - **Bars:** selling the mats, crafting and selling, and crafting and disenchanting, side by side.
 - **Reagents:** each reagent shows its icon, a have/need bar (orange when you're short, with how many to buy), a 7-day mini chart, the price each, and its change this week.
 - **Notes:** your sell-through for the item ("You sold 7 of your last 9 listed that ran their course (78%)"), the deposits lost to expiries, how old your bank snapshot is ("bank seen 2h ago"), and a price-trend note when the crafted item is unusually high ("a good time to sell") or low (with the weekday it's usually highest, when there's a real pattern).
+- **Compact panel:** the `-` button beside `?` switches to a compact panel: the verdict and gold difference move into the line under the title, each reagent takes one line, and the bars, mini charts and notes are left out. `+` switches back. The Options page can start it compact, and can make all Tradewise windows bigger or smaller (Window size, 70-130%).
 - **Recipe search:** type in the box at the top to find any recipe you've learned. Recipes you can make now come first, with the gain per craft and how many you can make. Click one, or press Enter for the top result, to open it.
 
 ### Panel controls
@@ -99,10 +100,10 @@ The panel compares three things you can do with the mats for a recipe.
 | Control | What it does |
 |---|---|
 | `-` / `+` | How many crafts to compare. Defaults to the most your bags allow. Going past that plans extra crafts, and missing mats show as "buy N". |
-| **Capital 5% / Goblin 15%** | Switches the auction house cut. |
-| **Bags only / Bags + Bank** | Switches what counts as "have". |
+| **Capital 5% \| Goblin 15%** | The auction house cut. Both choices show; the lit one is in use. |
+| **Bags \| Bags + Bank** | What counts as "have". |
 | **Best crafts** | Opens the [Best crafts window](#best-crafts-window). |
-| **Queue** | Adds the number of crafts shown to the [craft queue](#craft-queue-and-restock). |
+| **Queue N** (gold) | Adds the N crafts shown to the [craft queue](#craft-queue-and-restock). |
 | **Shopping list** | Puts the mats you're missing for the crafts shown into an Auctionator shopping list called "Tradewise", with quantities. |
 | **Check prices** | With the auction house open, runs an exact Auctionator search for just this recipe's reagents and product, so you don't need a full scan. |
 | **Chart >>** | Slides out the [price chart](#price-chart). |
@@ -133,10 +134,12 @@ Open it with the **Best crafts** button beside the search box, `/tw best`, or sh
 
 Common controls:
 
+- **Search:** type in the box beside the title to show only recipes whose name, crafted item or reagents match ("silk" finds everything made from silk). It filters every view; the footer says how many match. Escape clears it.
 - Click a column header to sort, and again to reverse.
 - **Profession chips** filter the list (in Leveling they show your skill, e.g. "Tailoring 128/150").
 - **Only gains** hides recipes that lose money or that you can't make. In Leveling it becomes **Known colours** and hides recipes whose colour isn't known yet.
 - Recipes missing a price stay in the list, sorted below the rest, and name the item with no price, so you can fix it.
+- A grey dash is an empty cell, such as a sale rate with no sales or scans yet. Hover the row for why.
 - Enchants aren't in the money views, since their value is the tip.
 - Click a recipe to open it in the panel. Hover a row for the details behind its numbers. Scroll with the mouse wheel.
 - The window opens on the panel's left when there's room. When the panel is docked beside the profession window or auction house, it opens on the right in place of the chart.
@@ -208,6 +211,7 @@ The cheapest recipes for your next skill points, lowest cost per point first. Se
 - **Intermediates:** the plan crafts intermediates first when that's cheaper than buying them (for example Bolts of Silk Cloth for hoods, when 4 Silk Cloth cost less than a bolt), up to 3 steps deep.
 - **Shopping list** puts everything the queue still needs into one Auctionator list. Vendor supplies are listed in chat.
 - **Craft next** crafts the first step you have the mats for in your bags (crafting needs the mats on you, not in the bank), in the open profession window. If the game doesn't let the addon start the craft, it selects the recipe and you press Create. Finished crafts count down the queue.
+- **Queue bar:** when you open a profession you have queued crafts for, a bar under its window shows how many crafts are left, the next one you can make (and what you're short for it), the steps after it, what the queue still needs you to buy, and a **Craft** button for the next step. If the leveling guide is on for that profession too, a link on the bar switches between your queue and the guide. Hover the bar for the whole list.
 
 The queue and restock targets are saved per character.
 
@@ -278,15 +282,20 @@ Shows what your gathering earns in gold per hour. Open it with `/tw gather` or c
 
 ## Tooltips and bag markers
 
+Item tooltips are short by default: the sell-raw price, the best recipe for a material and what each unit earns there, what crafting adds for a crafted item, the price trend in a few words, and the Used by line. **Hold Shift** to see the full details below. Linked items (the tooltip that stays open when you click a link) and recipes in the profession window always show the full details, and an option shows them everywhere.
+
 - **Materials** (in your bags, bank, or a recipe's reagent slots): the "sell raw" price, then your known recipes that use it, ranked by how much each unit earns when crafted instead of sold. Recipes you can make right now show "(can make N)"; greyed ones need other mats.
   - **Chains:** Silk Cloth lists "Azure Silk Hood via Bolt of Silk Cloth", valued as if you craft the bolts yourself (up to 3 crafts deep by default), and "can make" counts the raw material plus intermediates you already hold (9 bolts count as 36 Silk Cloth).
   - A `*` means another reagent has no price, so that gain is overstated.
 - **Recipes in the profession window list:** mats value, crafted value, what crafting adds per craft, and the total for what you can make now. Guide recipes also say where they sit in the leveling guide.
+- **Profit in the recipe list:** each recipe in the profession window's list shows what one craft earns over selling its mats ("+1g 20s", green or red), left of any GUIDE or NEXT badge. Orange with a `?` means a reagent has no price; "no price" means the crafted item has none.
 - **Crafted items:** the same comparison for one craft.
 - **Used by:** every crafting reagent gets a line like "Used by: Engineering, First Aid, Tailoring", listing each profession with any recipe that needs it, whether or not you know those recipes. Your own professions are green. The list comes from the Forever game data (593 reagents, including Forever's new recipes) and is built into the addon, so it needs no scanning.
 - **Price trends:** see [Price trends](#price-trends).
 - **Auctionator:** Tradewise lines also appear when you hover items in Auctionator's Selling tab.
 - **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move or turn off in its settings, under the item icon corners), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. `/tw debug` says which of them Tradewise hooked into.
+- **Craft, sell or vendor markers (optional):** turn on "Bag markers say what to do" in Options and each marker says what to do with the item instead. The profession's icon with a green border: one of your recipes earns more than selling it, and you have the mats to make it now. A coin with a gold border: a reagent you'd best sell on the auction house. A vendor icon with a grey border: a vendor pays at least what the auction house would after its cut, so skip the auction house. Grey (junk) items are left alone. In Baganator this is its own corner widget, "Tradewise: craft, sell or vendor".
+- **Sell to a vendor:** the tooltip of any item a vendor pays more for than the auction house (after the cut) says so, with both prices.
 
 Each of these can be turned off or tuned in [Options](#options) (Tooltips).
 
@@ -339,6 +348,10 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Open with the auction house | On |
 | | Show a tab on the profession window | On |
 | | Show minimap button | On |
+| | Show my queue under the profession window | On |
+| | Window size (%), 70-130 | 100 |
+| | Compact panel | Off |
+| | Match ElvUI's look (when ElvUI is loaded) | On |
 | Leveling guide | Coach in the profession window | On |
 | | Select the guide's recipe when I open a profession | On |
 | Gathering meter | Track gathering in the background | On |
@@ -347,8 +360,11 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Days in the long-term price, 7-90 | 30 |
 | | Also count cloth, meat and elementals from mobs | Off |
 | Tooltips | Add Tradewise lines to item tooltips | On |
+| | Always show the full details (off = short, Shift for more) | Off |
 | | Show which professions use a reagent | On |
+| | Show profit per craft in the profession window | On |
 | | Mark reagents for your professions in your bags | On |
+| | Bag markers say what to do: craft, sell or vendor | Off |
 | | Recipes listed for a material, 1-10 | 5 |
 | | Crafting chain depth, 1-4 (1 = direct uses only) | 3 |
 | Price trends | Show price trends in tooltips | On |
@@ -412,7 +428,7 @@ Tradewise is tested outside the game against a fake WoW API (see [Development](#
 - **Recipes or colours missing:** open the profession window again; recipes and skill-up colours are read from it.
 
 - **Bag markers missing in your bag addon:** type `/tw debug`. The "bag addons" line says which bag addons are loaded and whether the markers hooked into each. "loaded but NOT hooked" means that addon changed how it draws its buttons; please report it with the addon's version. Tooltips work in every bag addon regardless, since they all use the game's own tooltip.
-- **ElvUI:** Tradewise's windows keep their own look (they aren't reskinned to ElvUI's style). Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
+- **ElvUI:** with ElvUI loaded, Tradewise's windows, buttons and boxes take ElvUI's flat dark look (ElvUI's own skinning for edit boxes and close buttons). Turn off "Match ElvUI's look" in Options to keep Tradewise's own look; the change takes effect after a /reload. Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
 
 Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues), with the output of `/tw debug` where it helps.
 

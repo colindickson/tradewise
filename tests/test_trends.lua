@@ -22,6 +22,10 @@ ok("spread about 20%", a.spread > 0.15 and a.spread < 0.25, a.spread)
 ok("a clean weekend effect passes the shuffle test", a.significant, a.weekdayP)
 for _, l in ipairs(T.Describe(a)) do print("     " .. l[1]) end
 
+local short = T.Short(a)
+ok("short line: weekend pattern", short and short:find("best day", 1, true), short)
+print("     short: " .. tostring(short))
+
 -- Steady rise of 1% a day: no weekday effect should be claimed
 points = {}
 for d = 1, 28 do table.insert(points, { day = d, weekday = (d % 7) + 1, price = math.floor(10000 * (1.01 ^ d)) }) end
@@ -35,6 +39,10 @@ a = T.Analyze({ { day = 1, weekday = 2, price = 100 }, { day = 2, weekday = 3, p
 ok("no weekday claim with 2 days", a.best == nil)
 local d = T.Describe(a)
 ok("says it needs more days", d[#d][1]:find("need 14%+ days"), d[#d][1])
+ok("nothing stands out: no short line", T.Short({ days = 2, vsMedian = 0.01, level = "normal" }) == nil)
+ok("no data: no short line", T.Short(nil) == nil and T.Short({ days = 0 }) == nil)
+local s2, c2 = T.Short({ days = 10, vsMedian = -0.12, level = "low" })
+ok("low price in a few words, red", s2 == "Price low (-12%)" and c2[1] > 0.9, s2)
 
 -- ToDaily: the median of a day's logged samples (so scanning more often doesn't make a day
 -- look cheap); a once-a-day lowest price only when nothing was logged that day

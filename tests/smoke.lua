@@ -232,6 +232,9 @@ local tip = widget(); local lines = {}
 tip.AddLine = function(_, t) table.insert(lines, t) end
 tip.AddDoubleLine = function(_, a, b) table.insert(lines, a .. " | " .. b) end
 GameTooltip = tip
+-- Shift held: the full tooltip (the short one is tested further down)
+local shiftDown = true
+IsShiftKeyDown = function() return shiftDown end
 TooltipDataProcessor.fn(tip, { id = 4306 })
 TooltipDataProcessor.fn(tip, { id = 7048 })
 for _, l in ipairs(lines) do print("  tip:", l) end
@@ -328,6 +331,30 @@ TooltipDataProcessor.fn(tip, { id = 4305 })
 local all = table.concat(lines, "\n")
 io.stderr:write("  trend tip:\n", all, "\n")
 assert(all:find("price trend"), "bolt tooltip should show price trend")
+-- Short tooltip (Shift not held): a few lines and a hint
+do
+  shiftDown = false
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 4306 })
+  local short = table.concat(lines, "\n")
+  io.stderr:write("  short tip:\n", short, "\n")
+  assert(short:find("Tradewise: sell raw"), "short tip names the raw price")
+  assert(short:find("Best: "), "short tip names the best recipe")
+  assert(short:find("Used by:"), "short tip keeps the Used by line")
+  assert(short:find("Hold Shift"), "short tip hints at Shift")
+  assert(not short:find("more recipes") and not short:find("2%. "), "short tip lists one recipe")
+  assert(#lines < 8, "short tip is short: " .. #lines)
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 7048 }) -- crafted hood
+  short = table.concat(lines, "\n")
+  assert(short:find("Crafting adds") or short:find("Crafting loses"), "short tip for a crafted item: " .. short)
+  ns.db.tooltipFull = true
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 4306 })
+  assert(table.concat(lines, "\n"):find("best use") and not table.concat(lines, "\n"):find("Hold Shift"), "option shows the full tip")
+  -- later tests check the full lines; Shift stays up so clicks aren't shift-clicks
+  print("short tooltips passed")
+end
 local cs = ns.Trends.CandlesForItem(4305, 21)
 assert(#cs >= 21 and cs[#cs].full, "21 days of candles, today's from the log: " .. #cs)
 -- Best crafts
@@ -377,6 +404,21 @@ do
   rawget(TradewiseBest.rows[1], "scripts").OnClick(TradewiseBest.rows[1])
   assert(ns.UI.state.recipeID == 8786, "clicking a row opens the recipe")
   rawget(TradewiseBest.rows[1], "scripts").OnEnter(TradewiseBest.rows[1])
+  -- the search box: recipe, crafted item or reagent names
+  ns.Best.SetFilter("Silk Cloth")
+  rows = ns.Best.Rows()
+  local found = {}
+  for _, e in ipairs(rows) do found[e.recipeID] = true end
+  assert(found[3865] and found[8762] and found[8786], "\"Silk Cloth\" finds the bolt, the headband and the hood (made from Bolts of Silk Cloth)")
+  assert(TradewiseBest.foot.text:find("match \"silk cloth\"", 1, true), "the footer counts the matches: " .. tostring(TradewiseBest.foot.text))
+  ns.Best.SetFilter("headband")
+  rows = ns.Best.Rows(); assert(#rows == 1 and rows[1].recipeID == 8762, "a crafted item's name finds its recipe")
+  ns.Best.SetFilter("BLUE DYE")
+  rows = ns.Best.Rows(); assert(#rows == 1 and rows[1].recipeID == 8786, "a reagent's name finds its recipes, any case")
+  ns.Best.SetFilter("nothing like this")
+  assert(#ns.Best.Rows() == 0 and TradewiseBest.empty.text:find("Clear the search box", 1, true), "no match says how to get back")
+  ns.Best.SetFilter("")
+  assert(#ns.Best.Rows() >= 3, "clearing the search shows everything again")
   -- no room on the left: it takes the chart's place, and the chart closes
   ns.Best.Toggle(false)
   ns.Chart.Toggle(true)
@@ -539,12 +581,62 @@ do
   assert(panel.home.shown and not panel.verdictBox.shown, "? opens the start page")
   local st = ns.UI.HomeStatus()
   assert(#st == 3 and st[2][2]:find("recipes learned in 2 professions"), "recipe step shows learned recipes: " .. st[2][2])
+  assert(st[2][4] == "done", "a finished step is marked done")
+  for _, x in ipairs(st) do assert(({ done = 1, todo = 1, blocked = 1, optional = 1 })[x[4]], "every step has a state") end
+  assert(panel.home.done.text:find("of 3 done", 1, true), "the start page counts finished steps: " .. tostring(panel.home.done.text))
+  -- an item with no price is named, and with the auction house open there's a button to search it
+  local saved = ahPrices[7050]; ahPrices[7050] = nil
+  local oldSell = items[7050][3]; items[7050][3] = 0
+  st = ns.UI.HomeStatus()
+  assert(st[1][4] == "todo" and st[1][3]:find("Silk Headband", 1, true), "the missing price is named: " .. st[1][3])
+  local isOpen = ns.Bridge.IsAuctionHouseOpen
+  ns.Bridge.IsAuctionHouseOpen = function() return true end
+  st = ns.UI.HomeStatus()
+  assert(st[1][5] and st[1][5][1] == "Search it", "AH open: a Search it button")
+  st[1][5][2]()
+  assert(Auctionator.searched and Auctionator.searched[1] == "Silk Headband", "Search it searches the item with no price")
+  ns.Bridge.IsAuctionHouseOpen = isOpen
+  ahPrices[7050], items[7050][3] = saved, oldSell
   rawget(panel.help, "scripts").OnEnter(panel.help)
   rawget(panel.home.buttons[3], "scripts").OnClick(panel.home.buttons[3])
   assert(ns.Best.IsShown() and ns.db.bestMode == "level", "start page opens the leveling view")
   ns.Best.Toggle(false); ns.db.bestMode = nil
   rawget(panel.home.back, "scripts").OnClick(panel.home.back)
   assert(not panel.home.shown and panel.verdictBox.shown, "back to the recipe")
+  -- compact panel
+  do
+    local fullH = panel.height
+    rawget(panel.compactBtn, "scripts").OnClick(panel.compactBtn)
+    assert(ns.db.compact and not panel.verdictBox.shown and not panel.bars[1].label.shown, "compact hides the verdict box and bars")
+    assert(panel.sub.text:find("CRAFT") or panel.sub.text:find("SELL") or panel.sub.text:find("PRICE"), "verdict under the title: " .. panel.sub.text)
+    assert(panel.sub.text:find("can make"), panel.sub.text)
+    assert(panel.foot.text == "", "no notes in compact")
+    io.stderr:write("  compact sub: " .. panel.sub.text .. "\n")
+    rawget(panel.compactBtn, "scripts").OnClick(panel.compactBtn)
+    assert(not ns.db.compact and panel.verdictBox.shown, "and back")
+    ns.Options.Set("uiScale", 120)
+    print("compact panel passed")
+    ns.Options.Set("uiScale", 100)
+  end
+  -- ElvUI look
+  do
+    local U = ns.UI
+    assert(U.themeName == "classic", "no ElvUI: Tradewise's own look")
+    local handled = {}
+    ElvUI = { { GetModule = function(_, m) return m == "Skins" and {
+      HandleEditBox = function(_, w) handled[#handled + 1] = "edit" end,
+      HandleCloseButton = function(_, w) handled[#handled + 1] = "close" end } or nil end } }
+    U.themeName = nil
+    assert(U.Theme().flat and U.themeName == "elvui", "ElvUI loaded: its look")
+    local fr = widget(); local templ
+    fr.SetTemplate = function(_, t) templ = t end
+    U.SkinFrame(fr); U.SkinWidget("edit", widget()); U.SkinWidget("close", widget())
+    assert(templ == "Transparent" and handled[1] == "edit" and handled[2] == "close", "ElvUI skins the frame and widgets")
+    ns.db.elvuiLook = false; U.themeName = nil
+    assert(not U.Theme().flat, "option off: Tradewise's own look")
+    ns.db.elvuiLook = nil; ElvUI = nil; U.themeName = nil; U.Theme()
+    print("elvui look passed")
+  end
   rawget(panel.queueBtn, "scripts").OnClick(panel.queueBtn)
   assert(ns.Queue.Count(ns.UI.state.recipeID) > 0, "panel Queue button queues the crafts shown")
   ns.Queue.Clear()
@@ -812,6 +904,27 @@ do
   ns.Options.Set("bagMarks", false)
   assert(not b1.cosMark.icon:IsShown(), "option turns marks off")
   ns.Options.Set("bagMarks", true)
+  -- craft / sell / vendor style
+  local T = ns.Tooltip
+  assert(T.Verdict(4306) == "craft", "silk cloth: craft it (can make hoods)")
+  ns.db.overrides[7050] = 300 -- a vendor pays 300 for a headband; the AH 285 after the cut
+  T.ClearVerdicts()
+  assert(T.Verdict(7050) == "vendor", "headband: vendor it, got " .. tostring(T.Verdict(7050)))
+  local vlines = {}
+  local vtip = { AddLine = function() end, AddDoubleLine = function(_, a, b) vlines[#vlines + 1] = a .. " " .. b end }
+  assert(T.AddVendorLine(vtip, 7050) and vlines[1]:find("Sell to a vendor 3s each"), tostring(vlines[1]))
+  ns.db.overrides[7050] = 5000
+  T.ClearVerdicts()
+  assert(T.Verdict(7050) ~= "vendor", "AH pays more: no vendor marker")
+  assert(not T.AddVendorLine(vtip, 7050), "and no vendor line")
+  ns.db.overrides[7050] = nil
+  ns.Options.Set("bagVerdict", true)
+  local _, vicon = T.Verdict(4306)
+  assert(b1.cosMark.icon:IsShown() and vicon == "Interface\\Icons\\Trade_Tailoring", "craft marker: " .. tostring(vicon))
+  assert(not b1.cosMark.glow:IsShown(), "no glow in this style")
+  ns.Options.Set("bagVerdict", false)
+  assert(b1.cosMark.glow:IsShown(), "glow back with the reagent style")
+  print("craft/sell/vendor markers passed")
   C_Container.GetContainerItemInfo = oldInfo
   ContainerFrame1 = nil
 end
@@ -820,8 +933,11 @@ do
   ns.CharTable("skill")["Tailoring"] = { level = 150, max = 225 }
   local function btn() local b = widget(); b.shown = true; return b end
   -- Baganator
-  local widgetSpec
-  Baganator = { API = { RegisterCornerWidget = function(label, id, onUpdate, onInit, pos, fast) widgetSpec = { onUpdate = onUpdate, onInit = onInit, pos = pos } end,
+  local widgetSpec, verdictSpec
+  Baganator = { API = { RegisterCornerWidget = function(label, id, onUpdate, onInit, pos, fast)
+      local spec = { onUpdate = onUpdate, onInit = onInit, pos = pos }
+      if id == "tradewise_verdict" then verdictSpec = spec else widgetSpec = spec end
+    end,
     RequestItemButtonsRefresh = function() end } }
   -- BetterBags (AceAddon) and AdiBags (AceEvent)
   local bbHandlers, adiHandler = {}, nil
@@ -865,6 +981,13 @@ do
   CreateFrame = realCreateFrame
   assert(w.icon and w.glow and w.glow.owner == w, "Baganator: the glow belongs to the corner widget")
   assert(not ib.cosMark, "Baganator: nothing drawn on the item button itself")
+  -- the craft / sell / vendor widget only shows with that option on
+  local vw = verdictSpec.onInit(btn())
+  assert(not verdictSpec.onUpdate(vw, { itemID = 4306 }), "verdict widget off by default")
+  ns.db.bagVerdict = true
+  assert(verdictSpec.onUpdate(vw, { itemID = 4306 }), "verdict widget: craft silk cloth")
+  assert(not widgetSpec.onUpdate(w, { itemID = 4306 }), "profession widget steps aside")
+  ns.db.bagVerdict = false
   local function baganatorDraw(details)
     w:Hide()
     if details.itemID and widgetSpec.onUpdate(w, details) then w:Show() end
@@ -1006,7 +1129,7 @@ do
   -- farming session
   SlashCmdList.TRADEWISE("farm")
   assert(G.Farm(), "/tw farm starts a session")
-  assert(TradewiseGather.startBtn.text == "Stop", "button says Stop while farming")
+  assert(TradewiseGather.startBtn:GetText() == "Stop", "button says Stop while farming")
   now = now + 600; clockT = clockT + 600
   fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-4", 2575); loot(2770, 5)
   local farm = G.Farm()
@@ -1101,6 +1224,43 @@ do
   local btn3 = widget()
   G.BadgeButton(btn3, { GetData = function() return { recipeInfo = { recipeID = 2, name = "Linen Belt" } } end })
   assert(not btn3.twGuide, "no badge off the guide")
+  -- profit per craft on recipe buttons
+  local T = ns.Tooltip
+  local pt = T.ProfitText(8786)
+  assert(pt and pt:find("^[+-]"), "profit text for the hood: " .. tostring(pt))
+  T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end }, true)
+  assert(btn.twProfit and btn.twProfit:IsShown() and btn.twProfit.text == pt, "profit shown on the button")
+  T.ProfitButton(btn3, { GetData = function() return { recipeInfo = { recipeID = 999999, name = "Unknown" } } end }, true)
+  assert(not btn3.twProfit, "no profit for a recipe Tradewise doesn't know")
+  ns.Options.Set("recipeProfit", false)
+  T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end })
+  assert(not btn.twProfit:IsShown(), "option hides the profit")
+  ns.Options.Set("recipeProfit", true)
+  -- queue view: your queued crafts for this profession
+  do
+    local Q = ns.Queue
+    Q.Clear(); Q.Add(8786, 2)
+    G.Coach.Refresh()
+    assert(bar.mode == "queue", "queued crafts show the queue view")
+    assert(bar.main.text:find("Next: ") and bar.main.text:find("x2"), bar.main.text)
+    assert(bar.count.text == "2", "crafts left: " .. tostring(bar.count.text))
+    assert(bar.modeBtn:IsShown() and bar.modeBtn:GetText() == "Guide", "switch back to the guide")
+    crafted = nil
+    rawget(bar.create, "scripts").OnClick(bar.create)
+    assert(crafted and crafted[1] == 8786, "Craft crafts the queued recipe")
+    rawget(bar.modeBtn, "scripts").OnClick(bar.modeBtn)
+    assert(bar.mode == "guide" and bar.modeBtn:GetText() == "Queue (1)", "switched to the guide")
+    assert(bar.main.text:find("132"), bar.main.text)
+    ns.db.coachMode = nil
+    -- with the guide off, the queue still shows
+    ns.Options.Set("coach", false)
+    assert(bar:IsShown() and bar.mode == "queue" and not bar.modeBtn:IsShown(), "queue bar without the guide")
+    ns.Options.Set("coach", true)
+    Q.Clear()
+    G.Coach.Refresh()
+    assert(bar.mode == "guide", "empty queue: back to the guide")
+    print("queue bar passed")
+  end
   -- the option turns it all off
   ns.Options.Set("coach", false)
   assert(not bar:IsShown(), "option hides the bar")

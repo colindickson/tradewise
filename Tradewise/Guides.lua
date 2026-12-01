@@ -388,7 +388,10 @@ end
 function Coach.Badges()
   local list = recipeList()
   local box = list and list.ScrollBox
-  if type(box) == "table" and box.ForEachFrame then pcall(box.ForEachFrame, box, function(frame) Guides.BadgeButton(frame) end) end
+  if type(box) == "table" and box.ForEachFrame then pcall(box.ForEachFrame, box, function(frame)
+    Guides.BadgeButton(frame)
+    if ns.Tooltip and ns.Tooltip.ProfitButton then ns.Tooltip.ProfitButton(frame) end
+  end) end
 end
 
 -- Selects the guide's recipe in the profession window (once each time it opens).
@@ -413,6 +416,7 @@ local function createBar(pf)
     tile = false, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
   bar:SetBackdropColor(0.13, 0.1, 0.05, 0.96)
   bar:SetBackdropBorderColor(0.78, 0.62, 0.32, 1)
+  UI.SkinFrame(bar)
   -- step progress
   bar.track = UI.Tex(bar, "ARTWORK", 0.23, 0.18, 0.11, 1)
   bar.track:SetSize(54, 8); bar.track:SetPoint("LEFT", 12, -6)
@@ -425,11 +429,20 @@ local function createBar(pf)
   bar.sub = UI.Text(bar, "GameFontDisableSmall", "LEFT", 420)
   bar.sub:SetPoint("TOPLEFT", 78, -25)
   bar.create = UI.Button(bar, "Create", 92, function(self)
+    if self.queueProf then ns.Queue.CraftNext(self.queueProf); return end
     if self.recipeID and self.n and C_TradeSkillUI.CraftRecipe then pcall(C_TradeSkillUI.CraftRecipe, self.recipeID, self.n) end
-  end, 24)
+  end, 24, "primary")
   bar.create:SetPoint("RIGHT", -10, 0)
+  -- switch between the guide and your queue when there's both
+  bar.modeBtn = UI.Button(bar, "Queue", 64, function()
+    ns.db.coachMode = (bar.mode == "queue") and "guide" or "queue"
+    Coach.Refresh()
+  end, 20, "link")
+  bar.modeBtn:SetPoint("RIGHT", bar.create, "LEFT", -6, 0)
+  bar.modeBtn:Hide()
   bar:EnableMouse(true)
   bar:SetScript("OnEnter", function(self)
+    if self.mode == "queue" then return Coach.QueueTooltip(self) end
     if not self.adv or not self.adv.steps then return end
     local adv = self.adv
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -451,6 +464,7 @@ local function createBar(pf)
     tile = false, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
   bar.toast:SetBackdropColor(0.08, 0.055, 0.025, 0.95)
   bar.toast:SetBackdropBorderColor(1, 0.82, 0, 1)
+  UI.SkinFrame(bar.toast)
   bar.toast.title = UI.Text(bar.toast, "GameFontNormalLarge", "LEFT", 200)
   bar.toast.title:SetPoint("TOPLEFT", 10, -6)
   bar.toast.sub = UI.Text(bar.toast, "GameFontHighlightSmall", "LEFT", 200)
@@ -478,26 +492,116 @@ end
 local lastSkill = {}
 local selectedThisOpen = false
 
+local function itemName(id) return (C_Item.GetItemInfo(id)) or ("item " .. id) end
+local function stepName(st)
+  local r = ns.Recipes.Get(st.recipeID)
+  return r and ((r.outItemID and C_Item.GetItemInfo(r.outItemID)) or r.name) or "?"
+end
+
+-- Queue view of the bar: your queued crafts for the open profession.
+function Coach.QueueTooltip(owner)
+  local steps = owner.qsteps or {}
+  GameTooltip:SetOwner(owner, "ANCHOR_TOP")
+  GameTooltip:AddLine((owner.qprof or "") .. ": your queue")
+  for i, st in ipairs(steps) do
+    if i > 8 then GameTooltip:AddLine(("+%d more"):format(#steps - 8), 0.6, 0.6, 0.6); break end
+    local can = ns.Queue.CanCraftNow(st.recipeID)
+    GameTooltip:AddDoubleLine(stepName(st) .. (st.intermediate and " (for a later craft)" or ""), ("x%d"):format(st.crafts),
+      1, 1, 1, can >= st.crafts and 0.24 or 1, can >= st.crafts and 0.81 or 0.64, can >= st.crafts and 0.42 or 0.23)
+  end
+  GameTooltip:AddLine("Green: you have the mats in your bags. The Queue view in Best crafts has the shopping list.", 0.65, 0.6, 0.5, true)
+  GameTooltip:Show()
+end
+
+local function fillQueue(steps, profession)
+  bar.qsteps, bar.qprof = steps, profession
+  local total = 0
+  for _, st in ipairs(steps) do total = total + st.crafts end
+  bar.track:Hide(); bar.fill:Hide()
+  bar.count:SetText(("%d"):format(total))
+  bar.count:ClearAllPoints(); bar.count:SetPoint("LEFT", 12, 6)
+  bar.countSub = bar.countSub or UI.Text(bar, "GameFontDisableSmall", "CENTER", 54)
+  bar.countSub:ClearAllPoints(); bar.countSub:SetPoint("TOP", bar.count, "BOTTOM", 0, -1)
+  bar.countSub:SetText(total == 1 and "craft" or "crafts"); bar.countSub:Show()
+  -- the next step you can make, else the first one
+  local pick
+  for _, st in ipairs(steps) do
+    if ns.Queue.CanCraftNow(st.recipeID) > 0 then pick = st; break end
+  end
+  pick = pick or steps[1]
+  local main = ("Next: %s x%d"):format(color(GOLD, stepName(pick)), pick.crafts)
+  local short = ns.Queue.Shortfall(pick)
+  if #short > 0 then
+    local parts = {}
+    for k, b in ipairs(short) do
+      if k > 2 then parts[#parts] = parts[#parts] .. ", ..."; break end
+      table.insert(parts, b.qty .. " " .. itemName(b.itemID))
+    end
+    main = main .. color("ff7a5c", "  short " .. table.concat(parts, ", "))
+  end
+  bar.main:SetText(main)
+  local rest = {}
+  for _, st in ipairs(steps) do
+    if st ~= pick then
+      if #rest == 2 then rest[#rest + 1] = ("+%d more"):format(#steps - 3); break end
+      table.insert(rest, ("%s x%d"):format(stepName(st), st.crafts))
+    end
+  end
+  local _, shop, cost, unpriced = ns.Queue.Plan()
+  local buy = #shop > 0 and (("Buy %d item%s for the queue (%s%s)"):format(#shop, #shop == 1 and "" or "s",
+    ns.Calc.FormatMoney(cost), unpriced > 0 and "+" or "")) or "You have every mat the queue needs"
+  bar.sub:SetText((#rest > 0 and ("Then: " .. table.concat(rest, ", ") .. "  ·  ") or "") .. buy)
+  local n = math.min(pick.crafts, ns.Queue.CanCraftNow(pick.recipeID))
+  bar.create.queueProf = profession
+  bar.create:SetText(n > 0 and ("Craft " .. n) or "No mats")
+  bar.create:Show()
+  if bar.create.SetEnabled then bar.create:SetEnabled(n > 0) end
+end
+
+local function guideLook()
+  bar.track:Show(); bar.fill:Show()
+  if bar.countSub then bar.countSub:Hide() end
+  bar.count:ClearAllPoints(); bar.count:SetPoint("BOTTOM", bar.track, "TOP", 0, 3)
+  bar.create.queueProf = nil
+end
+
 function Coach.Refresh()
   local pf = ProfessionsFrame
   if not (pf and pf.IsShown and pf:IsShown()) then return end
   local adv = Coach.Enabled() and Coach.Advice() or nil
   open = adv and { line = adv.line, skill = adv.skill } or nil
   Coach.Badges()
-  if not adv then if bar then bar:Hide() end return end
+  -- your queued crafts for this profession (shown even with the guide off)
+  local qsteps = {}
+  local profName = adv and adv.profession or Guides.OpenProfession()
+  if profName and ns.Queue and ns.Queue.StepsFor and ns.db.queueBar ~= false then qsteps = ns.Queue.StepsFor(profName) end
+  if not adv and #qsteps == 0 then if bar then bar:Hide() end return end
   if not bar then createBar(pf) end
   bar.adv = adv
+  local mode = (#qsteps > 0 and (not adv or ns.db.coachMode ~= "guide")) and "queue" or "guide"
+  bar.mode = mode
+  bar.modeBtn:SetShown(adv ~= nil and #qsteps > 0)
+  bar.modeBtn:SetText(mode == "queue" and "Guide" or ("Queue (%d)"):format(#qsteps))
 
   -- skill-up toast
-  local before = lastSkill[adv.profession]
-  lastSkill[adv.profession] = adv.skill
-  if before and adv.skill > before then
-    local sub
-    if adv.done then sub = "The guide is complete."
-    elseif adv.step and adv.step[1] == adv.skill and adv.index > 1 then sub = "Next: " .. adv.step[4] .. (adv.recipeID and "" or " (learn it first)")
-    elseif adv.step then sub = ("%s more %s to %d"):format(adv.left or "?", adv.step[4], adv.step[2]) end
-    Coach.Toast(("%s %d!"):format(adv.profession, adv.skill), sub)
+  if adv then
+    local before = lastSkill[adv.profession]
+    lastSkill[adv.profession] = adv.skill
+    if before and adv.skill > before then
+      local sub
+      if adv.done then sub = "The guide is complete."
+      elseif adv.step and adv.step[1] == adv.skill and adv.index > 1 then sub = "Next: " .. adv.step[4] .. (adv.recipeID and "" or " (learn it first)")
+      elseif adv.step then sub = ("%s more %s to %d"):format(adv.left or "?", adv.step[4], adv.step[2]) end
+      Coach.Toast(("%s %d!"):format(adv.profession, adv.skill), sub)
+    end
   end
+
+  if mode == "queue" then
+    fillQueue(qsteps, profName)
+    bar:Show()
+    return
+  end
+  guideLook()
 
   if adv.done then
     bar.count:SetText(""); bar.fill:SetWidth(54)
@@ -542,9 +646,11 @@ function Coach.Refresh()
 end
 
 ns.On("RECIPES_UPDATED", function() Coach.Refresh() end)
+ns.On("REFRESH", function() Coach.Refresh() end)
 local cf = CreateFrame("Frame")
-ns.SafeRegister(cf, "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE")
+ns.SafeRegister(cf, "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "BAG_UPDATE_DELAYED")
 cf:SetScript("OnEvent", function(_, event)
-  if event == "TRADE_SKILL_CLOSE" then selectedThisOpen = false; if bar then bar:Hide() end
+  if event == "BAG_UPDATE_DELAYED" then if bar and bar:IsShown() then Coach.Refresh() end
+  elseif event == "TRADE_SKILL_CLOSE" then selectedThisOpen = false; if bar then bar:Hide() end
   else C_Timer.After(0.6, Coach.Refresh) end
 end)

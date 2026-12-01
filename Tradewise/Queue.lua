@@ -193,9 +193,32 @@ function Queue.ShoppingList()
   return ns.Bridge.CreateList(items)
 end
 
+-- The plan's steps for one profession ("Tailoring"), in crafting order.
+function Queue.StepsFor(profession)
+  local out = {}
+  for _, s in ipairs((Queue.Plan())) do
+    local r = ns.Recipes.Get(s.recipeID)
+    if r and (r.profession or ns.Recipes.ProfessionOf(s.recipeID)) == profession then table.insert(out, s) end
+  end
+  return out
+end
+
+-- What a step is short of in your bags: { { itemID, qty } }.
+function Queue.Shortfall(step)
+  local r = ns.Recipes.Get(step.recipeID)
+  local out = {}
+  if not r then return out end
+  for _, rg in ipairs(r.reagents) do
+    local short = rg.need * step.crafts - ns.Inventory.BagCount(rg.itemID)
+    if short > 0 then table.insert(out, { itemID = rg.itemID, qty = short }) end
+  end
+  return out
+end
+
 -- Craft the next step you have mats for, in the open profession window.
-function Queue.CraftNext()
-  local steps = Queue.Plan()
+-- profession: only that profession's steps (the bar under its window).
+function Queue.CraftNext(profession)
+  local steps = profession and Queue.StepsFor(profession) or Queue.Plan()
   if #steps == 0 then ns.Print("the queue is empty."); return false end
   for _, s in ipairs(steps) do
     local n = math.min(s.crafts, Queue.CanCraftNow(s.recipeID))

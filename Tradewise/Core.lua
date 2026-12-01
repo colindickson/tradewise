@@ -8,7 +8,14 @@ local defaults = {
   includeBank = false,    -- count bank items as "have"
   tooltips = true,        -- add Tradewise lines to item tooltips
   usedByTooltip = true,   -- "Used by: <professions>" on crafting reagents
+  tooltipFull = false,    -- false: short item tooltips, Shift shows the full details
+  recipeProfit = true,    -- profit per craft on the profession window's recipe list
+  queueBar = true,        -- queue view of the bar under the profession window
+  uiScale = 100,          -- Tradewise windows' scale, % (70-130)
+  compact = false,        -- compact panel: one line per reagent, verdict under the title
+  elvuiLook = true,       -- with ElvUI loaded, Tradewise's windows take its look (after a /reload)
   bagMarks = true,        -- glow + profession icon on bag reagents your professions use
+  bagVerdict = false,     -- bag markers say craft / sell on the AH / sell to a vendor instead
   staleDays = 2,          -- prices older than this are flagged
   chainDepth = 3,         -- how many crafts deep material tooltips follow chains (1 = no chains)
   tooltipUses = 5,        -- recipes listed in a material's tooltip

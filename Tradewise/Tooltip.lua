@@ -153,7 +153,8 @@ local function professionName(p)
 end
 
 -- "Used by: Leatherworking, Tailoring", with your own professions in green.
-function Tooltip.AddUsedByLine(tooltip, itemID)
+-- noGap: skip the blank line above it (the short tooltip already has one).
+function Tooltip.AddUsedByLine(tooltip, itemID, noGap)
   local list = Tooltip.UsedBy(itemID)
   if not list or #list == 0 then return end
   local mine = ns.CharTable("skill")
@@ -163,8 +164,77 @@ function Tooltip.AddUsedByLine(tooltip, itemID)
     local yours = mine[p.name] or mine[name]
     table.insert(parts, (yours and "|cff40bf40" or "|cffc8c8c8") .. name .. "|r")
   end
-  tooltip:AddLine(" ")
+  if not noGap then tooltip:AddLine(" ") end
   tooltip:AddLine("|cffffd100Used by:|r " .. table.concat(parts, ", "), 1, 1, 1, true)
+end
+
+-- Full details when Shift is held, or always with the "full tooltips" option.
+function Tooltip.WantFull()
+  if ns.db and ns.db.tooltipFull then return true end
+  return IsShiftKeyDown and IsShiftKeyDown() and true or false
+end
+
+-- The short version: a few lines that answer "what do I do with this?".
+-- Returns true when it added anything.
+function Tooltip.AddCompactLines(tooltip, itemID)
+  local added = false
+  local uses, enchants = ns.Recipes.BestUses(itemID)
+  local recipeID = craftedBy(itemID)
+  local res = recipeID and ns.Recipes.Evaluate(recipeID, 1, true)
+  if res and res.recipe and res.recipe.isEnchant then res = nil end
+  if #uses == 0 and enchants == 0 and not res then return false end
+
+  tooltip:AddLine(" ")
+  if #uses > 0 or enchants > 0 then
+    local price = ns.Prices.Get(itemID)
+    local each = price and math.floor(price * (1 - ns.db.cut) + 0.5)
+    tooltip:AddDoubleLine("Tradewise: sell raw", each and (C.FormatMoney(each) .. " each") or "no price",
+      1, 0.82, 0, each and 1 or GREY[1], each and 1 or GREY[2], each and 1 or GREY[3])
+    local best = uses[1]
+    if best then
+      local left = "Best: " .. outputName(best.recipe)
+      if best.canMake and best.canMake > 0 then left = left .. (" (can make %d)"):format(best.canMake) end
+      local right, col = "no price", GREY
+      if best.perUnit then
+        right = signed(math.floor(best.perUnit + 0.5)) .. " each" .. (best.incomplete and " *" or "")
+        col = best.perUnit >= 0 and GREEN or RED
+      end
+      tooltip:AddDoubleLine(left, right, LABEL[1], LABEL[2], LABEL[3], col[1], col[2], col[3])
+    end
+    added = true
+  else
+    tooltip:AddLine("Tradewise", 1, 0.82, 0)
+  end
+  if res and res.diff then
+    if res.certain then
+      local col = res.diff >= 0 and GREEN or RED
+      tooltip:AddDoubleLine(res.diff >= 0 and "Crafting adds" or "Crafting loses",
+        C.FormatMoney(math.abs(res.diff)) .. " each", LABEL[1], LABEL[2], LABEL[3], col[1], col[2], col[3])
+    else
+      tooltip:AddDoubleLine("Crafting adds", "at most " .. signed(res.diff), LABEL[1], LABEL[2], LABEL[3], 1, 0.64, 0.23)
+    end
+    added = true
+  end
+  if ns.db.trendTooltips and ns.Trends and ns.Trends.ForItem and ns.Trends.Short then
+    local ok, a = pcall(ns.Trends.ForItem, itemID)
+    if ok then
+      local text, col = ns.Trends.Short(a, ns.Recipes.UsingReagent(itemID) and true or false)
+      if text then tooltip:AddLine(text, col[1], col[2], col[3], true); added = true end
+    end
+  end
+  return added
+end
+
+-- "Sell to a vendor" when a vendor pays at least what the auction house would after its cut.
+-- Tooltip.VendorVsAH is defined with the bag markers below. gap: a blank line above it.
+function Tooltip.AddVendorLine(tooltip, itemID, gap)
+  if not Tooltip.VendorVsAH then return false end
+  local sell, ah, quality = Tooltip.VendorVsAH(itemID)
+  if quality == 0 or not (ah and sell and sell > 0 and sell >= ah) then return false end
+  if gap then tooltip:AddLine(" ") end
+  tooltip:AddDoubleLine("Sell to a vendor", ("%s each (auction house: %s after the cut)"):format(C.FormatMoney(sell), C.FormatMoney(ah)),
+    0.75, 0.75, 0.75, 1, 1, 1)
+  return true
 end
 
 local function onItemTooltip(tooltip, data)
@@ -173,6 +243,18 @@ local function onItemTooltip(tooltip, data)
   local itemID = data and data.id
   if not itemID or tooltip.__cosItem == itemID then return end
   tooltip.__cosItem = itemID
+  -- ItemRefTooltip (a clicked link) stays open, so it always gets the full details.
+  if tooltip == GameTooltip and not Tooltip.WantFull() then
+    local any = Tooltip.AddCompactLines(tooltip, itemID)
+    if ns.db.usedByTooltip ~= false then
+      local list = Tooltip.UsedBy(itemID)
+      if list and #list > 0 then Tooltip.AddUsedByLine(tooltip, itemID, any); any = true end
+    end
+    Tooltip.AddVendorLine(tooltip, itemID, not any)
+    if any then tooltip:AddLine("Hold Shift for the full Tradewise details", GREY[1], GREY[2], GREY[3]) end
+    return
+  end
+  Tooltip.AddVendorLine(tooltip, itemID, true)
   if ns.db.usedByTooltip ~= false then Tooltip.AddUsedByLine(tooltip, itemID) end
   Tooltip.AddMaterialLines(tooltip, itemID)
   local recipeID = craftedBy(itemID)
@@ -194,6 +276,18 @@ end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
 end
+-- Pressing or releasing Shift over an item redraws its tooltip with the other version.
+local shiftWatch = CreateFrame("Frame")
+ns.SafeRegister(shiftWatch, "MODIFIER_STATE_CHANGED")
+shiftWatch:SetScript("OnEvent", function(_, _, key)
+  if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+  if not (ns.db and ns.db.tooltips) or ns.db.tooltipFull then return end
+  local tip = _G.GameTooltip
+  if tip and tip.__cosItem and tip.IsShown and tip:IsShown() and tip.RefreshData then
+    tip.__cosItem = nil
+    tip:RefreshData()
+  end
+end)
 -- Forget the item when a tooltip is cleared, so lines are added once per showing.
 for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
   if tip and tip.HookScript then
@@ -224,6 +318,79 @@ local function onRecipeLeave(button)
   end
 end
 
+-- Profit per craft on each recipe in the profession window's list ("+1g 20s"),
+-- left of the GUIDE / NEXT badge. Orange when a reagent has no price.
+local function elementInfo(button, node)
+  local data = node and node.GetData and node:GetData()
+  if not data and button.GetElementData then
+    local ed = button:GetElementData()
+    data = ed and ed.GetData and ed:GetData() or (ed and ed.data)
+  end
+  return data and data.recipeInfo
+end
+
+function Tooltip.ProfitText(recipeID)
+  if not (ns.Recipes.Get(recipeID)) then return nil end
+  local res = ns.Recipes.Evaluate(recipeID, 1, true)
+  if not res or (res.recipe and res.recipe.isEnchant) then return nil end
+  if not res.diff then return "no price", GREY end
+  local text = signed(res.diff)
+  if not res.certain then return text .. "?", { 1, 0.64, 0.23 } end
+  return text, res.diff >= 0 and GREEN or RED
+end
+
+function Tooltip.ProfitButton(button, node, fromInit)
+  if not button then return end
+  local label = type(button.Label) == "table" and button.Label or nil
+  if fromInit and label and label.GetWidth then
+    local ok, w = pcall(label.GetWidth, label)
+    button.__twLabelW = ok and type(w) == "number" and w > 0 and w or nil
+  end
+  local info = elementInfo(button, node)
+  local text, col
+  if ns.db and ns.db.recipeProfit ~= false and info and info.recipeID then
+    text, col = Tooltip.ProfitText(info.recipeID)
+  end
+  local fs = button.twProfit
+  if not text then
+    if fs then fs:Hide() end
+    if button.__twLabelW and label then pcall(label.SetWidth, label, button.__twLabelW) end
+    return
+  end
+  if not fs then
+    fs = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetJustifyH("RIGHT")
+    button.twProfit = fs
+  end
+  fs:ClearAllPoints()
+  local badge = button.twGuide
+  if badge and badge.IsShown and badge:IsShown() then
+    fs:SetPoint("RIGHT", badge, "LEFT", -4, 0)
+  else
+    fs:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+  end
+  fs:SetText(text)
+  fs:SetTextColor(col[1], col[2], col[3])
+  fs:Show()
+  -- keep the recipe name clear of the number
+  if button.__twLabelW and label then
+    local tw = (fs.GetStringWidth and fs:GetStringWidth()) or 50
+    local room = button.__twLabelW - tw - ((badge and badge.IsShown and badge:IsShown()) and 50 or 4)
+    if room > 60 then pcall(label.SetWidth, label, room) end
+  end
+end
+
+function Tooltip.RefreshRecipeProfits()
+  local pf = ProfessionsFrame
+  local page = pf and pf.CraftingPage
+  local list = type(page) == "table" and page.RecipeList
+  local box = type(list) == "table" and list.ScrollBox
+  if type(box) == "table" and box.ForEachFrame then
+    pcall(box.ForEachFrame, box, function(frame) Tooltip.ProfitButton(frame) end)
+  end
+end
+ns.On("REFRESH", function() Tooltip.RefreshRecipeProfits() end)
+
 local hooked = false
 function Tooltip.HookRecipeList()
   local mixin = ProfessionsRecipeListRecipeMixin
@@ -233,7 +400,13 @@ function Tooltip.HookRecipeList()
   if mixin.OnEnter then hooksecurefunc(mixin, "OnEnter", onRecipeEnter) end
   if mixin.OnLeave then hooksecurefunc(mixin, "OnLeave", onRecipeLeave) end
   -- leveling guide badges (GUIDE / NEXT) on the recipe buttons
-  if mixin.Init then hooksecurefunc(mixin, "Init", function(button, node) if ns.Guides then ns.Guides.BadgeButton(button, node) end end) end
+  -- and the profit per craft left of them
+  if mixin.Init then
+    hooksecurefunc(mixin, "Init", function(button, node)
+      if ns.Guides then ns.Guides.BadgeButton(button, node) end
+      Tooltip.ProfitButton(button, node, true)
+    end)
+  end
 end
 
 local f = CreateFrame("Frame")
@@ -312,16 +485,81 @@ end
 
 local function iconPath(p) return "Interface\\Icons\\" .. (ICONS[p.skillLine] or "INV_Misc_QuestionMark") end
 
--- Mark (or unmark) any item button: a glow plus the profession icon in its top-left corner.
+-- What to do with an item, for the "craft / sell / vendor" bag markers:
+--   "craft"  one of your recipes earns more than selling it raw, and you can make it now
+--   "vendor" a vendor pays at least what the auction house would after its cut
+--   "ah"     a reagent you'd best sell on the auction house
+-- Returns kind, icon path, border colour; or nil. Greys are left alone (the game marks junk).
+local VERDICT_LOOK = {
+  craft = { 0.24, 0.81, 0.42 },
+  ah = { 1, 0.82, 0 },
+  vendor = { 0.62, 0.62, 0.62 },
+}
+local COIN_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
+local VENDOR_ICON = "Interface\\GossipFrame\\VendorGossipIcon"
+local verdictCache = {}
+
+local function profIcon(name)
+  for _, p in ipairs((ns.ReagentUses and ns.ReagentUses.PROFS) or {}) do
+    if p.name == name then return iconPath(p) end
+  end
+end
+
+-- What a vendor pays for one, and what the auction house pays after its cut (nil when
+-- there's no auction price), so the tooltip can say why.
+function Tooltip.VendorVsAH(itemID)
+  local _, _, quality, _, _, _, _, _, _, _, sell = C_Item.GetItemInfo(itemID)
+  local price, source = ns.Prices.Get(itemID)
+  local ah = (source == "ah" or source == "you") and price and math.floor(price * (1 - ns.db.cut) + 0.5) or nil
+  return sell, ah, quality
+end
+
+function Tooltip.Verdict(itemID)
+  if not itemID or not ns.db then return nil end
+  local hit = verdictCache[itemID]
+  if hit ~= nil then
+    if hit == false then return nil end
+    return hit[1], hit[2], hit[3]
+  end
+  local kind, icon
+  local sell, ah, quality = Tooltip.VendorVsAH(itemID)
+  if quality ~= 0 then
+    local uses = ns.Recipes.BestUses(itemID)
+    local best = uses[1]
+    if best and best.perUnit and best.perUnit > 0 and not best.incomplete and (best.canMake or 0) > 0 then
+      kind = "craft"
+      local prof = best.recipe and (best.recipe.profession or ns.Recipes.ProfessionOf(best.recipeID))
+      icon = (prof and profIcon(prof)) or (Tooltip.MyUse(itemID) and iconPath(Tooltip.MyUse(itemID))) or COIN_ICON
+    elseif ah and sell and sell > 0 and sell >= ah then
+      kind, icon = "vendor", VENDOR_ICON
+    elseif ah and (best or Tooltip.MyUse(itemID)) then
+      kind, icon = "ah", COIN_ICON
+    end
+  end
+  verdictCache[itemID] = kind and { kind, icon, VERDICT_LOOK[kind] } or false
+  if not kind then return nil end
+  return kind, icon, VERDICT_LOOK[kind]
+end
+function Tooltip.ClearVerdicts() wipe(verdictCache) end
+ns.On("REFRESH", function() wipe(verdictCache) end)
+
+local function hideMark(m)
+  if m then m.glow:Hide(); m.back:Hide(); m.icon:Hide() end
+end
+
+-- Mark (or unmark) any item button: a glow plus the profession icon in its top-left corner,
+-- or with the craft / sell / vendor style, an icon with a coloured border.
 local function mark(button, itemID)
   if not button or not button.CreateTexture then return end
   marked[button] = itemID or false
-  local p = itemID and ns.db and ns.db.bagMarks ~= false and Tooltip.MyUse(itemID)
-  local m = button.cosMark
-  if not p then
-    if m then m.glow:Hide(); m.back:Hide(); m.icon:Hide() end
-    return
+  local verdict = ns.db and ns.db.bagVerdict
+  local p, kind, vIcon, vCol
+  if itemID and ns.db and ns.db.bagMarks ~= false then
+    if verdict then kind, vIcon, vCol = Tooltip.Verdict(itemID)
+    else p = Tooltip.MyUse(itemID) end
   end
+  local m = button.cosMark
+  if not p and not kind then hideMark(m); return end
   if not m then
     m = { glow = glowFor(button) }
     m.back = button:CreateTexture(nil, "OVERLAY", nil, 6)
@@ -334,9 +572,17 @@ local function mark(button, itemID)
     m.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     button.cosMark = m
   end
-  m.icon:SetTexture(iconPath(p))
-  sizeGlow(m.glow, button)
-  m.glow:Show(); m.back:Show(); m.icon:Show()
+  if kind then
+    m.back:SetColorTexture(vCol[1], vCol[2], vCol[3], 0.95)
+    m.icon:SetTexture(vIcon)
+    m.glow:Hide()
+  else
+    m.back:SetColorTexture(0, 0, 0, 0.85)
+    m.icon:SetTexture(iconPath(p))
+    sizeGlow(m.glow, button)
+    m.glow:Show()
+  end
+  m.back:Show(); m.icon:Show()
 end
 Tooltip.MarkButton = mark
 
@@ -413,7 +659,8 @@ local function hookBaganator()
   hooked.Baganator = true
   Baganator.API.RegisterCornerWidget("Tradewise: reagent for your profession", "tradewise_profession",
     function(widget, details)
-      local p = details and details.itemID and ns.db and ns.db.bagMarks ~= false and Tooltip.MyUse(details.itemID)
+      local p = details and details.itemID and ns.db and ns.db.bagMarks ~= false and not ns.db.bagVerdict
+        and Tooltip.MyUse(details.itemID)
       if not p then return false end
       widget.icon:SetTexture(iconPath(p))
       if widget.button then sizeGlow(widget.glow, widget.button) end
@@ -427,6 +674,27 @@ local function hookBaganator()
       widget.icon:SetAllPoints()
       widget.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       widget.glow = glowFor(itemButton, widget)
+      widget:Hide()
+      return widget
+    end, { corner = "top_left", priority = 1 })
+  -- the craft / sell / vendor style, when that option is on
+  Baganator.API.RegisterCornerWidget("Tradewise: craft, sell or vendor", "tradewise_verdict",
+    function(widget, details)
+      if not (details and details.itemID and ns.db and ns.db.bagMarks ~= false and ns.db.bagVerdict) then return false end
+      local kind, icon, col = Tooltip.Verdict(details.itemID)
+      if not kind then return false end
+      widget.border:SetColorTexture(col[1], col[2], col[3], 0.95)
+      widget.icon:SetTexture(icon)
+      return true
+    end,
+    function(itemButton)
+      local widget = CreateFrame("Frame", nil, itemButton)
+      widget:SetSize(15, 15)
+      widget.border = widget:CreateTexture(nil, "OVERLAY", nil, 6)
+      widget.border:SetAllPoints()
+      widget.icon = widget:CreateTexture(nil, "OVERLAY", nil, 7)
+      widget.icon:SetPoint("TOPLEFT", 1, -1); widget.icon:SetPoint("BOTTOMRIGHT", -1, 1)
+      widget.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       widget:Hide()
       return widget
     end, { corner = "top_left", priority = 1 })
@@ -541,6 +809,7 @@ end
 -- Redraw every mark: after you learn a profession or change the option.
 function Tooltip.RefreshAllMarks()
   mine = nil
+  wipe(verdictCache)
   for b, id in pairs(marked) do mark(b, id or nil) end
   Tooltip.UpdateBagMarks()
   if hooked.Baganator and Baganator.API.RequestItemButtonsRefresh then pcall(Baganator.API.RequestItemButtonsRefresh) end
@@ -558,6 +827,7 @@ end
 local bf = CreateFrame("Frame")
 ns.SafeRegister(bf, "BAG_UPDATE_DELAYED", "SKILL_LINES_CHANGED", "TRADE_SKILL_SHOW", "PLAYER_ENTERING_WORLD", "ADDON_LOADED")
 bf:SetScript("OnEvent", function(_, event)
+  if event ~= "ADDON_LOADED" then wipe(verdictCache) end -- "can make" changes with your bags
   if event == "ADDON_LOADED" or event == "PLAYER_ENTERING_WORLD" then hookBagAddons() end
   if event == "SKILL_LINES_CHANGED" or event == "TRADE_SKILL_SHOW" then
     Tooltip.RefreshAllMarks()

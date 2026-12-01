@@ -94,29 +94,26 @@ function Bridge.MakeShoppingList(recipeID, crafts)
   return Bridge.CreateList(missing)
 end
 
--- Exact search for every reagent and the product, to refresh their prices.
-function Bridge.CheckPrices(recipeID)
+-- Exact Auctionator search for a list of items (vendor items left out), to refresh
+-- their prices. `what` names the button for the "open the auction house" message.
+function Bridge.SearchItems(itemIDs, what)
   local a = api()
   if not a or not (a.MultiSearchExact or a.MultiSearch) then
     ns.Print("Auctionator's search API isn't available. Is Auctionator installed and enabled?")
     return false
   end
   if not Bridge.IsAuctionHouseOpen() then
-    ns.Print("open the auction house first, then press Check prices.")
+    ns.Print(("open the auction house first, then press %s."):format(what or "Check prices"))
     return false
   end
-  local r = ns.Recipes.Get(recipeID)
-  if not r then return false end
   local names, seen = {}, {}
-  local function add(itemID)
+  for _, itemID in ipairs(itemIDs) do
     if itemID and not seen[itemID] and not ns.Prices.IsVendorItem(itemID) then
       seen[itemID] = true
       local n = itemName(itemID)
       if n then table.insert(names, n) end
     end
   end
-  for _, rg in ipairs(r.reagents) do add(rg.itemID) end
-  if not r.isEnchant then add(r.outItemID) end
   if #names == 0 then return false end
   local fn = a.MultiSearchExact or a.MultiSearch
   local ok, err = pcall(fn, ns.callerID, names)
@@ -126,6 +123,16 @@ function Bridge.CheckPrices(recipeID)
   end
   ns.Print("searching Auctionator for " .. table.concat(names, ", ") .. ". The panel updates when results come in.")
   return true
+end
+
+-- Exact search for every reagent and the product, to refresh their prices.
+function Bridge.CheckPrices(recipeID)
+  local r = ns.Recipes.Get(recipeID)
+  if not r then return false end
+  local ids = {}
+  for _, rg in ipairs(r.reagents) do table.insert(ids, rg.itemID) end
+  if not r.isEnchant then table.insert(ids, r.outItemID) end
+  return Bridge.SearchItems(ids, "Check prices")
 end
 
 -- Dock the panel beside the auction house and show it there.

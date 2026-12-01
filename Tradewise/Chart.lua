@@ -57,28 +57,7 @@ end
 ---------------------------------------------------------------------------
 -- segmented buttons and tabs
 ---------------------------------------------------------------------------
-local function segButton(parent, label, width, onClick)
-  local b = CreateFrame("Button", nil, parent)
-  b:SetSize(width, 20)
-  b.bg = UI.Tex(b, "BACKGROUND", 0.11, 0.085, 0.06, 1)
-  b.bg:SetAllPoints()
-  UI.Outline(b, 0.42, 0.33, 0.19, 1)
-  b.text = UI.Text(b, "GameFontNormalSmall", "CENTER", width)
-  b.text:SetPoint("CENTER", 0, 0)
-  b.text:SetText(label)
-  b:SetScript("OnClick", onClick)
-  function b:SetActive(on)
-    if on then
-      self.bg:SetColorTexture(0.29, 0.22, 0.09, 1)
-      self.text:SetTextColor(1, 0.82, 0)
-    else
-      self.bg:SetColorTexture(0.11, 0.085, 0.06, 1)
-      self.text:SetTextColor(0.79, 0.71, 0.51)
-    end
-  end
-  b:SetActive(false)
-  return b
-end
+local segButton = UI.Seg -- UI.lua: one look for every row of tabs
 
 Chart.SegButton = segButton
 
@@ -638,10 +617,12 @@ local function create()
   win:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
   win:EnableMouse(true)
   win:Hide()
+  UI.SkinFrame(win)
 
   win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
   win.title:SetPoint("TOPLEFT", 18, -16)
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
+  UI.SkinWidget("close", close)
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() Chart.Toggle(false) end)
 

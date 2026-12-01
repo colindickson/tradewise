@@ -345,6 +345,26 @@ function Trends.Describe(a, isReagent)
   return lines
 end
 
+-- The trend in a few words for the short tooltip ("Price high (+9%), best day Sat"),
+-- with its colour, or nil when nothing stands out. Same tests as Describe.
+function Trends.Short(a, isReagent)
+  if not a or a.days == 0 then return nil end
+  local parts, col = {}, { 0.8, 0.8, 0.8 }
+  if a.vsMedian and (a.level == "high" or a.level == "low") then
+    table.insert(parts, ("Price %s (%+d%%)"):format(a.level, math.floor(a.vsMedian * 100 + 0.5)))
+    col = a.level == "high" and { 0.24, 0.81, 0.42 } or { 0.94, 0.35, 0.31 }
+  end
+  if isReagent and a.z and a.z <= Trends.BUY_Z and a.halfLife and a.halfLife <= Trends.BUY_HALF_LIFE then
+    table.insert(parts, "good time to stock up")
+    col = { 0.24, 0.81, 0.42 }
+  end
+  if a.best and a.significant then
+    table.insert(parts, (#parts > 0 and "best day " or "Best day to sell: ") .. WEEKDAYS[a.best])
+  end
+  if #parts == 0 then return nil end
+  return table.concat(parts, ", "), col
+end
+
 -- Daily candles for the chart window.
 -- ranges: { [day] = { low, high, qty } } from Auctionator (one low/high per scanned day).
 -- samples: { { t = unix time, price } } from this addon's log, in time order.

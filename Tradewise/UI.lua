@@ -59,15 +59,6 @@ local function text(parent, template, justify, width)
 end
 UI.Text = text
 
-local function button(parent, label, width, onClick, height)
-  local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-  b:SetSize(width, height or 22)
-  b:SetText(label)
-  b:SetScript("OnClick", onClick)
-  return b
-end
-UI.Button = button
-
 local function hint(widget, title, body)
   widget:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -78,6 +69,80 @@ local function hint(widget, title, body)
   widget:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 UI.Hint = hint
+
+---------------------------------------------------------------------------
+-- The look: colours for Tradewise's own buttons and switches.
+---------------------------------------------------------------------------
+local THEMES = {
+  classic = {
+    quiet = { 0.17, 0.13, 0.085, 1 }, quietTop = { 0.24, 0.19, 0.12, 1 }, quietEdge = { 0.6, 0.48, 0.25, 1 },
+    quietText = { 0.93, 0.86, 0.7 },
+    primary = { 0.55, 0.37, 0.05, 1 }, primaryTop = { 0.93, 0.73, 0.24, 1 }, primaryEdge = { 1, 0.88, 0.54, 1 },
+    primaryText = { 0.1, 0.06, 0 },
+    linkText = { 0.85, 0.76, 0.56 },
+    seg = { 0.11, 0.085, 0.06, 1 }, segOn = { 0.29, 0.22, 0.09, 1 }, segEdge = { 0.42, 0.33, 0.19, 1 },
+    segText = { 0.79, 0.71, 0.51 }, segTextOn = { 1, 0.82, 0 },
+  },
+}
+-- ElvUI's look: flat dark greys, black 1px edges, ElvUI's gold for the main button.
+THEMES.elvui = {
+  quiet = { 0.1, 0.1, 0.1, 1 }, quietTop = { 0.13, 0.13, 0.13, 1 }, quietEdge = { 0, 0, 0, 1 },
+  quietText = { 0.9, 0.9, 0.9 },
+  primary = { 0.8, 0.6, 0.02, 1 }, primaryTop = { 0.996, 0.769, 0, 1 }, primaryEdge = { 0, 0, 0, 1 },
+  primaryText = { 0.06, 0.05, 0.02 },
+  linkText = { 0.996, 0.769, 0 },
+  seg = { 0.08, 0.08, 0.08, 1 }, segOn = { 0.24, 0.24, 0.24, 1 }, segEdge = { 0, 0, 0, 1 },
+  segText = { 0.65, 0.65, 0.65 }, segTextOn = { 0.996, 0.769, 0 },
+  flat = true,
+}
+UI.THEMES = THEMES
+
+-- With ElvUI loaded (and the option on), Tradewise's windows take ElvUI's look.
+-- Decided once per login, before any window is built (changing it needs a /reload).
+function UI.PickTheme()
+  local want = ElvUI and ns.db and ns.db.elvuiLook ~= false
+  UI.themeName = want and "elvui" or "classic"
+  return UI.themeName
+end
+
+-- The look is picked the first time a window asks, once saved settings are loaded.
+function UI.Theme()
+  if not UI.themeName and ns.db then UI.PickTheme() end
+  return THEMES[UI.themeName or "classic"] or THEMES.classic
+end
+
+local function elvSkins()
+  local E = type(ElvUI) == "table" and ElvUI[1]
+  if not (E and E.GetModule) then return nil end
+  local ok, S = pcall(E.GetModule, E, "Skins")
+  return ok and S or nil
+end
+
+-- A window's frame (and its header band, if any) in the current look. Classic leaves
+-- them as built; ElvUI gets its "Transparent" template or a flat stand-in.
+function UI.SkinFrame(frame, band)
+  if not UI.Theme().flat or not frame then return end
+  local done = false
+  -- ElvUI adds SetTemplate to every frame; only trust it when ElvUI itself is there
+  if elvSkins() and frame.SetTemplate then done = pcall(frame.SetTemplate, frame, "Transparent") end
+  if not done and frame.SetBackdrop then
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    frame:SetBackdropColor(0.06, 0.06, 0.06, 0.9)
+    frame:SetBackdropBorderColor(0, 0, 0, 1)
+  end
+  if band then
+    band:SetColorTexture(0.1, 0.1, 0.1, 1)
+    gradient(band, { 0.12, 0.12, 0.12, 1 }, { 0.09, 0.09, 0.09, 1 })
+  end
+end
+
+-- Edit boxes and close buttons through ElvUI's own skinning, when it's there.
+function UI.SkinWidget(kind, widget)
+  if not UI.Theme().flat or not widget then return end
+  local S = elvSkins()
+  local fn = S and ({ edit = "HandleEditBox", close = "HandleCloseButton" })[kind]
+  if fn and S[fn] then pcall(S[fn], S, widget) end
+end
 
 -- An icon with a quality-colored frame around it.
 local function iconBox(parent, size)
@@ -111,6 +176,103 @@ local function outline(f, r, g, b, a)
   return edges
 end
 UI.Outline = outline
+
+-- A button Tradewise draws itself. style: "primary" (gold: the one main action on a
+-- window), "quiet" (dark: everything else) or "link" (just text).
+local function styleButton(b, style)
+  local th = UI.Theme()
+  b.style = style or b.style or "quiet"
+  if b.style == "primary" then
+    b.bg:SetColorTexture(th.primary[1], th.primary[2], th.primary[3], th.primary[4])
+    gradient(b.bg, th.primaryTop, th.primary)
+    b:SetOutlineColor(unpack(th.primaryEdge))
+    b.label:SetTextColor(unpack(th.primaryText))
+    b.label:SetShadowOffset(0, 0)
+  elseif b.style == "link" then
+    b.bg:SetColorTexture(0, 0, 0, 0)
+    b:SetOutlineColor(0, 0, 0, 0)
+    b.label:SetTextColor(unpack(th.linkText))
+  else
+    b.bg:SetColorTexture(th.quiet[1], th.quiet[2], th.quiet[3], th.quiet[4])
+    gradient(b.bg, th.quietTop, th.quiet)
+    b:SetOutlineColor(unpack(th.quietEdge))
+    b.label:SetTextColor(unpack(th.quietText))
+  end
+end
+UI.StyleButton = styleButton
+
+local function flatButton(parent, label, width, onClick, height, style)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(width, height or 22)
+  b.bg = tex(b, "BACKGROUND", 1, 1, 1, 1)
+  b.bg:SetAllPoints()
+  outline(b, 1, 1, 1, 1)
+  b.label = text(b, "GameFontNormal", "CENTER", width - 4)
+  b.label:SetPoint("CENTER", 0, 0)
+  b:SetHighlightTexture("Interface\\Buttons\\WHITE8x8", "ADD")
+  local hl = b.GetHighlightTexture and b:GetHighlightTexture()
+  if hl and hl.SetVertexColor then hl:SetVertexColor(1, 1, 1, 0.1) end
+  function b:SetText(t) self.label:SetText(t) end
+  function b:GetText() return self.label:GetText() end
+  local setEnabled = b.SetEnabled
+  function b:SetEnabled(on)
+    if setEnabled then setEnabled(self, on) end
+    self.label:SetAlpha(on and 1 or 0.45)
+  end
+  b:SetText(label)
+  b:SetScript("OnClick", onClick)
+  styleButton(b, style)
+  return b
+end
+UI.FlatButton = flatButton
+UI.Button = flatButton -- (parent, label, width, onClick, height, style)
+
+-- One segment of a row of tabs or a switch.
+local function segButton(parent, label, width, onClick)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(width, 20)
+  b.bg = tex(b, "BACKGROUND", 0.11, 0.085, 0.06, 1)
+  b.bg:SetAllPoints()
+  outline(b, unpack(UI.Theme().segEdge))
+  b.text = text(b, "GameFontNormalSmall", "CENTER", width)
+  b.text:SetPoint("CENTER", 0, 0)
+  b.text:SetText(label)
+  b:SetScript("OnClick", onClick)
+  function b:SetActive(on)
+    local th = UI.Theme()
+    local c = on and th.segOn or th.seg
+    self.bg:SetColorTexture(c[1], c[2], c[3], c[4])
+    self.text:SetTextColor(unpack(on and th.segTextOn or th.segText))
+    self.active = on and true or false
+  end
+  b:SetActive(false)
+  return b
+end
+UI.Seg = segButton
+
+-- A switch that shows every choice, with the current one lit.
+-- choices: { { label, width, value, hintTitle, hintBody }, ... }
+-- get() returns the current value; pick(value) sets it.
+function UI.Switch(parent, choices, get, pick)
+  local f = CreateFrame("Frame", nil, parent)
+  f.buttons = {}
+  local x = 0
+  for i, c in ipairs(choices) do
+    local b = segButton(f, c[1], c[2], function() pick(c[3]); f:Sync() end)
+    b:SetPoint("TOPLEFT", x, 0)
+    x = x + c[2] - 1
+    b.value = c[3]
+    if c[4] then UI.Hint(b, c[4], c[5]) end
+    f.buttons[i] = b
+  end
+  f:SetSize(x + 1, 20)
+  function f:Sync()
+    local v = get()
+    for _, b in ipairs(self.buttons) do b:SetActive(b.value == v) end
+  end
+  f:Sync()
+  return f
+end
 
 -- Draws a polyline in `frame` from points {x, y} (frame-relative, from BOTTOMLEFT).
 -- Reuses the lines in `pool`. Returns how many were used.
@@ -162,6 +324,7 @@ local function buildRow(i)
   local eb = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   eb:SetSize(76, 16)
   eb:SetPoint("TOPRIGHT", -14, -3)
+  UI.SkinWidget("edit", eb)
   eb:SetAutoFocus(false)
   eb:SetFontObject("GameFontHighlight")
   eb:SetJustifyH("RIGHT")
@@ -255,6 +418,7 @@ local function create()
   panel:Hide()
   tinsert(UISpecialFrames, "TradewisePanel") -- Escape closes it
   UI.panel = panel
+  if panel.SetScale then panel:SetScale(math.max(0.5, math.min(1.5, (ns.db.uiScale or 100) / 100))) end
 
   -- header band
   local band = tex(panel, "BACKGROUND", 1, 1, 1, 1)
@@ -263,6 +427,8 @@ local function create()
   gradient(band, { 0.23, 0.18, 0.11, 1 }, { 0.15, 0.115, 0.075, 1 })
   local bandLine = tex(panel, "BORDER", 0.35, 0.27, 0.16, 1)
   bandLine:SetPoint("TOPLEFT", 3, -65); bandLine:SetPoint("TOPRIGHT", -3, -65); bandLine:SetHeight(1)
+  UI.SkinFrame(panel, band)
+  if UI.Theme().flat then bandLine:SetColorTexture(0, 0, 0, 1) end
 
   panel.icon = iconBox(panel, 44)
   panel.icon:SetPoint("TOPLEFT", 14, -12)
@@ -274,6 +440,7 @@ local function create()
 
   local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
+  UI.SkinWidget("close", close)
 
   -- Recipe search: type part of a name, pick from the list.
   local MAX_RESULTS = 12
@@ -282,6 +449,7 @@ local function create()
   search:SetPoint("TOPLEFT", 20, -73)
   search:SetAutoFocus(false)
   if type(search.Instructions) == "table" then search.Instructions:SetText("Search your recipes") end
+  UI.SkinWidget("edit", search)
   panel.search = search
 
   local drop = CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -293,6 +461,7 @@ local function create()
     insets = { left = 3, right = 3, top = 3, bottom = 3 } })
   drop:SetBackdropColor(0.06, 0.045, 0.03, 0.98)
   drop:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
+  UI.SkinFrame(drop)
   drop:Hide()
   panel.drop = drop
   drop.buttons = {}
@@ -316,7 +485,7 @@ local function create()
     drop.buttons[i] = b
   end
 
-  panel.bestBtn = button(panel, "Best crafts", 86, function() if ns.Best then ns.Best.Toggle() end end)
+  panel.bestBtn = flatButton(panel, "Best crafts", 86, function() if ns.Best then ns.Best.Toggle() end end, 22)
   panel.bestBtn:SetPoint("TOPRIGHT", -14, -71)
   hint(panel.bestBtn, "Best crafts right now",
     "Opens a table of every recipe this character knows, ranked by what it earns: with the mats you have, or if you buy the mats. Click a recipe to open it.")
@@ -368,28 +537,27 @@ local function create()
   end)
   search:HookScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus(); drop:Hide() end)
 
-  -- chips: AH cut, bank, craft count
-  panel.cutBtn = button(panel, "", 96, function()
-    ns.db.cut = (ns.db.cut == 0.05) and 0.15 or 0.05
-    ns.Fire("REFRESH")
-  end)
-  panel.cutBtn:SetPoint("TOPLEFT", 14, -102)
-  hint(panel.cutBtn, "Auction house cut", "Click to switch between your capital's auction house (5% cut) and a goblin one (15%).")
-  panel.bankBtn = button(panel, "", 100, function()
-    ns.db.includeBank = not ns.db.includeBank
-    state.crafts = nil
-    ns.Fire("REFRESH")
-  end)
-  panel.bankBtn:SetPoint("LEFT", panel.cutBtn, "RIGHT", 6, 0)
-  hint(panel.bankBtn, "Count your bank", "Bank contents are saved each time you visit the bank.")
+  -- settings, as switches that show both choices: AH cut, bank; then the craft count
+  panel.cutBtn = UI.Switch(panel, {
+    { "Capital 5%", 70, 0.05, "Auction house cut", "Your capital's auction house takes 5%." },
+    { "Goblin 15%", 72, 0.15, "Auction house cut", "The goblin auction houses take 15%." },
+  }, function() return (ns.db.cut or 0.05) >= 0.1 and 0.15 or 0.05 end,
+  function(v) ns.db.cut = v; ns.Fire("REFRESH") end)
+  panel.cutBtn:SetPoint("TOPLEFT", 14, -103)
+  panel.bankBtn = UI.Switch(panel, {
+    { "Bags", 44, false, "Count your bags only", "Mats in your bank don't count as mats you have." },
+    { "Bags + Bank", 80, true, "Count your bank too", "Your bank's contents are saved each time you visit it, so banked mats count from anywhere." },
+  }, function() return ns.db.includeBank and true or false end,
+  function(v) ns.db.includeBank = v; state.crafts = nil; ns.Fire("REFRESH") end)
+  panel.bankBtn:SetPoint("TOPLEFT", panel.cutBtn, "TOPRIGHT", 6, 0)
 
-  panel.plus = button(panel, "+", 24, function() state.crafts = (state.crafts or 0) + 1; UI.Refresh() end)
-  panel.plus:SetPoint("TOPRIGHT", -14, -102)
+  panel.plus = flatButton(panel, "+", 22, function() state.crafts = (state.crafts or 0) + 1; UI.Refresh() end, 20)
+  panel.plus:SetPoint("TOPRIGHT", -14, -103)
   panel.count = text(panel, "GameFontNormalLarge", "CENTER", 36)
   panel.count:SetPoint("RIGHT", panel.plus, "LEFT", -2, 0)
-  panel.minus = button(panel, "-", 24, function() state.crafts = math.max(0, (state.crafts or 0) - 1); UI.Refresh() end)
+  panel.minus = flatButton(panel, "-", 22, function() state.crafts = math.max(0, (state.crafts or 0) - 1); UI.Refresh() end, 20)
   panel.minus:SetPoint("RIGHT", panel.count, "LEFT", -2, 0)
-  panel.crafts = text(panel, "GameFontDisableSmall", "RIGHT", 60)
+  panel.crafts = text(panel, "GameFontDisableSmall", "RIGHT", 40)
   panel.crafts:SetPoint("RIGHT", panel.minus, "LEFT", -6, 0)
   panel.crafts:SetText("crafts")
   panel.maxText = text(panel, "GameFontDisableSmall", "RIGHT", W - 28)
@@ -452,11 +620,12 @@ local function create()
   footBg:SetPoint("BOTTOMLEFT", 3, 3); footBg:SetPoint("BOTTOMRIGHT", -3, 3); footBg:SetHeight(40)
   local footLine = tex(panel, "BORDER", 0.35, 0.27, 0.16, 1)
   footLine:SetPoint("BOTTOMLEFT", 3, 43); footLine:SetPoint("BOTTOMRIGHT", -3, 43); footLine:SetHeight(1)
-  panel.shopBtn = button(panel, "Shopping list", 104, function()
+  if UI.Theme().flat then footBg:SetColorTexture(0.08, 0.08, 0.08, 1); footLine:SetColorTexture(0, 0, 0, 1) end
+  panel.shopBtn = flatButton(panel, "Shopping list", 104, function()
     if state.recipeID then ns.Bridge.MakeShoppingList(state.recipeID, math.max(1, state.crafts or 1)) end
   end)
   panel.shopBtn:SetPoint("BOTTOMLEFT", 14, 12)
-  panel.scanBtn = button(panel, "Check prices", 104, function()
+  panel.scanBtn = flatButton(panel, "Check prices", 104, function()
     if state.recipeID then ns.Bridge.CheckPrices(state.recipeID) end
   end)
   panel.scanBtn:SetPoint("LEFT", panel.shopBtn, "RIGHT", 6, 0)
@@ -464,14 +633,15 @@ local function create()
     "Puts the mats you're missing for the crafts shown above into a shopping list called \"Tradewise\". Use + to plan more crafts than you have mats for.")
   hint(panel.scanBtn, "Check prices in Auctionator",
     "With the auction house open, searches just this recipe's reagents and product so their prices are up to date.")
-  panel.chartBtn = button(panel, "Chart  >>", 96, function() if ns.Chart then ns.Chart.Toggle() end end)
+  panel.chartBtn = flatButton(panel, "Chart  >>", 70, function() if ns.Chart then ns.Chart.Toggle() end end, 22, "link")
   panel.chartBtn:SetPoint("BOTTOMRIGHT", -14, 12)
-  panel.queueBtn = button(panel, "Queue", 64, function()
+  -- the one main action: gold, with the number of crafts it queues
+  panel.queueBtn = flatButton(panel, "Queue", 84, function()
     if not (state.recipeID and ns.Queue) then return end
     local n = math.max(1, state.crafts or 1)
     ns.Queue.Add(state.recipeID, n)
     ns.Print(("queued %d. Open Best crafts > Queue to shop for and craft your queue."):format(n))
-  end)
+  end, 22, "primary")
   panel.queueBtn:SetPoint("RIGHT", panel.chartBtn, "LEFT", -6, 0)
   hint(panel.queueBtn, "Add to the craft queue", "Queues the number of crafts shown above. Best crafts > Queue gives one shopping list for everything queued and crafts it step by step.")
   hint(panel.chartBtn, "Price chart", "Opens the price history of this item and its reagents beside the panel.")
@@ -507,6 +677,24 @@ local function create()
   end)
   help:SetScript("OnLeave", function() GameTooltip:Hide() end)
   panel.help = help
+  if UI.Theme().flat then help.bg:SetColorTexture(0.1, 0.1, 0.1, 1); help:SetOutlineColor(0, 0, 0, 1) end
+
+  -- compact: one line per reagent, the verdict in the line under the title
+  local cbtn = CreateFrame("Button", nil, panel)
+  cbtn:SetSize(22, 22)
+  cbtn:SetPoint("RIGHT", help, "LEFT", -4, 0)
+  cbtn.bg = tex(cbtn, "BACKGROUND", 0.29, 0.22, 0.09, 1)
+  cbtn.bg:SetAllPoints()
+  outline(cbtn, TRIM[1], TRIM[2], TRIM[3], 1)
+  cbtn.text = text(cbtn, "GameFontNormal", "CENTER", 22)
+  cbtn.text:SetPoint("CENTER", 0, 1)
+  cbtn:SetScript("OnClick", function()
+    ns.db.compact = not ns.db.compact
+    UI.Refresh()
+  end)
+  hint(cbtn, "Compact panel", "Switches between the full panel and a compact one: the verdict goes in the line under the title, and each reagent takes one line. The bars, sparklines and notes are left out.")
+  panel.compactBtn = cbtn
+  if UI.Theme().flat then cbtn.bg:SetColorTexture(0.1, 0.1, 0.1, 1); cbtn:SetOutlineColor(0, 0, 0, 1) end
 
   -- start page, shown when no recipe is picked (or from ?)
   local home = CreateFrame("Frame", nil, panel)
@@ -518,6 +706,8 @@ local function create()
   home.title:SetPoint("TOPLEFT", 2, 0)
   home.title:SetTextColor(SECTION[1], SECTION[2], SECTION[3])
   home.title:SetText("GETTING STARTED")
+  home.done = text(home, "GameFontDisableSmall", "RIGHT", 160)
+  home.done:SetPoint("TOPRIGHT", -2, 0)
   home.steps = {}
   for i = 1, 3 do
     local st = CreateFrame("Frame", nil, home)
@@ -532,6 +722,10 @@ local function create()
     st.head:SetPoint("TOPLEFT", 36, -7)
     st.body = text(st, "GameFontDisableSmall", "LEFT", W - 80)
     st.body:SetPoint("TOPLEFT", 36, -25)
+    -- a one-click fix, when there is one (e.g. search the items with no price)
+    st.action = flatButton(st, "", 92, function(self) if self.run then self.run() end end, 20)
+    st.action:SetPoint("RIGHT", -8, 0)
+    st.action:Hide()
     home.steps[i] = st
   end
   home.actions = text(home, "GameFontNormalSmall", "LEFT", W - 28)
@@ -545,14 +739,14 @@ local function create()
     { "Level a profession cheaply", "level", "The cheapest recipes for your next skill points." },
   }
   for i, a in ipairs(actions) do
-    local b = button(home, a[1], W - 28, function()
+    local b = flatButton(home, a[1], W - 28, function()
       if ns.Best then ns.Best.SetMode(a[2]); ns.Best.Toggle(true) end
-    end, 26)
+    end, 26, i == 1 and "primary" or "quiet")
     b:SetPoint("TOPLEFT", 0, -194 - (i - 1) * 30)
     hint(b, a[1], a[3])
     home.buttons[i] = b
   end
-  home.back = button(home, "", W - 28, function() state.home = false; UI.Refresh() end, 22)
+  home.back = flatButton(home, "", W - 28, function() state.home = false; UI.Refresh() end, 22)
   home.back:SetPoint("TOPLEFT", 0, -290)
   home.tip = text(home, "GameFontDisableSmall", "LEFT", W - 28)
   home.tip:SetWordWrap(true)
@@ -581,28 +775,41 @@ local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local WAITING = "Interface\\RaidFrame\\ReadyCheck-Waiting"
 local NOTREADY = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 
--- Live status for the three setup steps.
+-- "Thick Leather", "Thick Leather and Silk Cloth", "Thick Leather, Silk Cloth and 3 more"
+local function nameList(ids)
+  local names = {}
+  for i = 1, math.min(2, #ids) do names[i] = (itemInfo(ids[i])) end
+  if #ids <= 2 then return table.concat(names, " and ") end
+  return table.concat(names, ", ") .. (" and %d more"):format(#ids - 2)
+end
+
+-- Live status for the three setup steps: { icon, head, body, state, action }.
+-- state: "done", "todo" (needs a look), "blocked" (can't work yet) or "optional".
+-- action (or nil): { label, run } for a one-click fix.
 function UI.HomeStatus()
   local out = {}
   -- 1. prices
-  local items, priced, total = {}, 0, 0
+  local items, priced, total, missing = {}, 0, 0, {}
   for _, r in pairs(ns.db.recipes) do
     if r.outItemID and not r.isEnchant then items[r.outItemID] = true end
     for _, rg in ipairs(r.reagents) do if not ns.Prices.IsVendorItem(rg.itemID) then items[rg.itemID] = true end end
   end
   for id in pairs(items) do
     total = total + 1
-    if ns.Prices.Get(id) then priced = priced + 1 end
+    if ns.Prices.Get(id) then priced = priced + 1 else table.insert(missing, id) end
   end
+  table.sort(missing, function(a, b) return (itemInfo(a)) < (itemInfo(b)) end)
   if not ns.Prices.HasAuctionator() then
-    out[1] = { NOTREADY, "Install Auctionator for prices", "Without it, click any price box in a recipe and type a price in." }
+    out[1] = { NOTREADY, "Install Auctionator for prices", "Without it, click any price box in a recipe and type a price in.", "blocked" }
   elseif total == 0 then
-    out[1] = { WAITING, "Prices: Auctionator is ready", "Open the auction house and run a full scan from Auctionator's tab." }
+    out[1] = { WAITING, "Prices: Auctionator is ready", "Open the auction house and run a full scan from Auctionator's tab.", "todo" }
   elseif priced < total then
-    out[1] = { priced >= total * 0.8 and READY or WAITING, ("Prices for %d of %d items"):format(priced, total),
-      "Run a full Auctionator scan at the auction house to fill the gaps." }
+    local ahOpen = ns.Bridge and ns.Bridge.IsAuctionHouseOpen() or false
+    out[1] = { WAITING, ("Prices for %d of %d items"):format(priced, total),
+      "No price: " .. color(WARN, nameList(missing)) .. (ahOpen and "" or color(DIM, ". Search at the auction house.")), "todo",
+      ahOpen and { #missing == 1 and "Search it" or "Search them", function() ns.Bridge.SearchItems(missing, "Search") end } or nil }
   else
-    out[1] = { READY, ("Prices for all %d items"):format(total), "Scan again every day or two to keep them fresh." }
+    out[1] = { READY, ("Prices for all %d items"):format(total), "Scan again every day or two to keep them fresh.", "done" }
   end
   -- 2. recipes
   local known = ns.Recipes.KnownHere and ns.Recipes.KnownHere()
@@ -615,30 +822,52 @@ function UI.HomeStatus()
   end
   table.sort(profs)
   if n == 0 or not known then
-    out[2] = { WAITING, "Open each of your profession windows once", "That's how Tradewise learns this character's recipes." }
+    out[2] = { WAITING, "Open each of your profession windows once", "That's how Tradewise learns this character's recipes.", "todo" }
   else
     out[2] = { READY, ("%d recipes learned in %d profession%s"):format(n, #profs, #profs == 1 and "" or "s"),
-      #profs > 0 and table.concat(profs, ", ") or "Open a profession again after learning new recipes." }
+      #profs > 0 and table.concat(profs, ", ") or "Open a profession again after learning new recipes.", "done" }
   end
   -- 3. bank
   local age = ns.Inventory.BankAge()
   if not ns.db.includeBank then
-    out[3] = { READY, "Counting your bags only", "Turn on Bags + Bank in a recipe to count bank mats too." }
+    out[3] = { READY, "Counting your bags only", "Turn on Bags + Bank in a recipe to count bank mats too.", "done" }
   elseif age then
-    out[3] = { READY, "Bank mats count too", "Your bank was saved " .. age .. ". It updates each visit." }
+    out[3] = { READY, "Bank mats count too", "Your bank was saved " .. age .. ". It updates each visit.", "done" }
   else
-    out[3] = { WAITING, "Visit your bank once (optional)", "Then mats in the bank count as mats you have." }
+    out[3] = { WAITING, "Visit your bank once " .. color(DIM, "(optional)"), "Then mats in the bank count as mats you have.", "optional" }
   end
   return out
 end
 
+-- Row colours by state: background, outline.
+local STEP_LOOK = {
+  done = { { 0.24, 0.81, 0.42, 0.09 }, { 0.24, 0.81, 0.42, 0.45 } },
+  todo = { { 0.94, 0.64, 0.23, 0.1 }, { 0.94, 0.64, 0.23, 0.5 } },
+  blocked = { { 0.94, 0.35, 0.31, 0.1 }, { 0.94, 0.35, 0.31, 0.5 } },
+  optional = { { 0.12, 0.095, 0.065, 1 }, { 0.3, 0.24, 0.14, 1 } },
+}
+
 function UI.FillHome()
   local home = panel.home
+  local done, all = 0, 0
   for i, st in ipairs(UI.HomeStatus()) do
-    home.steps[i].mark:SetTexture(st[1])
-    home.steps[i].head:SetText(st[2])
-    home.steps[i].body:SetText(st[3])
+    local row = home.steps[i]
+    local look = STEP_LOOK[st[4]] or STEP_LOOK.optional
+    row.mark:SetTexture(st[1])
+    if row.mark.SetDesaturated then row.mark:SetDesaturated(st[4] == "optional") end
+    row.bg:SetColorTexture(unpack(look[1]))
+    row:SetOutlineColor(unpack(look[2]))
+    row.head:SetText(st[2])
+    row.body:SetText(st[3])
+    local a = st[5]
+    row.action.run = a and a[2] or nil
+    if a then row.action:SetText(a[1]) end
+    row.action:SetShown(a ~= nil)
+    row.head:SetWidth(a and W - 180 or W - 80); row.body:SetWidth(a and W - 180 or W - 80)
+    all = all + 1
+    if st[4] == "done" then done = done + 1 end
   end
+  home.done:SetText(("%d of %d done"):format(done, all))
   local r = state.recipeID and ns.Recipes.Get(state.recipeID)
   if r then
     local name = (r.outItemID and C_Item.GetItemInfo(r.outItemID)) or r.name or "recipe"
@@ -795,6 +1024,47 @@ local function setBar(i, value, maxValue)
 end
 
 local HOME_H = 452
+function UI.IsCompact() return ns.db and ns.db.compact and true or false end
+
+-- Puts the reagent rows and their header where the full or compact panel has them.
+local function placeRows()
+  local c = UI.IsCompact()
+  ROW_H, ROWS_TOP = c and 22 or 34, c and 156 or 292
+  panel.section:ClearAllPoints(); panel.section:SetPoint("TOPLEFT", 16, c and -140 or -276)
+  panel.sectionRight:ClearAllPoints(); panel.sectionRight:SetPoint("TOPRIGHT", -16, c and -140 or -276)
+  panel.sectionRight:SetText(c and "PRICE EACH" or "7 DAYS          PRICE EACH")
+  for i, row in ipairs(rows) do
+    local f = row.frame
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", 0, -ROWS_TOP - (i - 1) * ROW_H); f:SetHeight(ROW_H)
+    local size = c and 18 or 26
+    row.icon:SetSize(size, size)
+    row.icon:ClearAllPoints(); row.icon:SetPoint("TOPLEFT", 14, c and -2 or -4)
+    row.name:ClearAllPoints(); row.name:SetPoint("TOPLEFT", c and 40 or 48, c and -5 or -4)
+    row.name:SetWidth(c and 150 or 196)
+    row.have:ClearAllPoints(); row.have:SetPoint("TOPLEFT", c and 196 or 110, c and -6 or -19)
+    row.price:ClearAllPoints(); row.price:SetPoint("TOPRIGHT", -14, c and -3 or -3)
+    row.track:SetShown(not c); row.fill:SetShown(not c); row.spark:SetShown(not c); row.change:SetShown(not c)
+  end
+  panel.compactBtn.text:SetText(c and "+" or "-")
+end
+
+-- Compact panel: no verdict box, bars or notes; the verdict goes under the title.
+local function compactLook(home)
+  local c = UI.IsCompact() and not home
+  if not c then return end
+  panel.verdictBox:Hide()
+  for _, bar in ipairs(panel.bars) do
+    for _, k in ipairs({ "label", "track", "fill", "value" }) do bar[k]:Hide() end
+  end
+  local v, val = panel.verdict:GetText() or "", panel.verdictValue:GetText() or ""
+  local line = v .. ((val ~= "") and ("  " .. val) or "")
+  if panel.subShort and panel.subShort ~= "" then
+    line = line .. ((line ~= "") and color(DIM, "  ·  ") or "") .. color(DIM, panel.subShort)
+  end
+  panel.sub:SetText(line)
+  panel.foot:SetText("")
+end
+
 local function layout(nRows)
   if nRows < 0 then panel:SetHeight(HOME_H); return end
   local y = -ROWS_TOP - nRows * ROW_H - 6
@@ -804,21 +1074,33 @@ local function layout(nRows)
   panel:SetHeight(-y + ((notes and notes ~= "") and 38 or 6) + 46)
 end
 
+-- Window scale (Options): the panel, and Best crafts and the chart with it, and the meter.
+function UI.ApplyScale()
+  local s = math.max(0.5, math.min(1.5, ((ns.db and ns.db.uiScale) or 100) / 100))
+  if panel and panel.SetScale then panel:SetScale(s) end
+  local meter = _G.TradewiseGather
+  if meter and meter.SetScale then meter:SetScale(s) end
+end
+
 local refresh
 function UI.Refresh()
   if not panel or not panel:IsShown() then return end
-  layout(refresh() or 0)
+  placeRows()
+  local n = refresh() or 0
+  compactLook(n < 0)
+  layout(n)
   if ns.Chart then ns.Chart.Refresh() end
 end
 
 -- Fills the panel; returns how many reagent rows it shows.
 refresh = function()
-  panel.cutBtn:SetText(ns.db.cut == 0.05 and "Capital 5%" or "Goblin 15%")
-  panel.bankBtn:SetText(ns.db.includeBank and "Bags + Bank" or "Bags only")
+  panel.cutBtn:Sync()
+  panel.bankBtn:Sync()
   for _, row in ipairs(rows) do row.frame:Hide(); row.itemID = nil end
   for i = 1, 3 do setBar(i, nil) end
   panel.verdict:SetText(""); panel.verdictSub:SetText(""); panel.verdictValue:SetText(""); panel.verdictValueSub:SetText("")
   panel.foot:SetText("")
+  panel.subShort = nil
   panel.section:SetText("")
   setVerdictColor(0.6, 0.6, 0.6)
 
@@ -849,7 +1131,9 @@ refresh = function()
   end
   local yieldText = (r.yield and r.yield > 1) and (("makes %s each, "):format(r.yield)) or ""
   panel.sub:SetText(yieldText .. (r.isEnchant and "enchant" or ("you can make %d with what you have"):format(res.max)))
+  panel.subShort = r.isEnchant and "enchant" or ("can make %d"):format(res.max)
   panel.count:SetText(res.crafts)
+  panel.queueBtn:SetText(("Queue %d"):format(math.max(1, res.crafts)))
   local bankNote = ""
   if ns.db.includeBank then
     local age = ns.Inventory.BankAge()
