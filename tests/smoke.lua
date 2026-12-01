@@ -618,6 +618,25 @@ do
     print("compact panel passed")
     ns.Options.Set("uiScale", 100)
   end
+  -- ElvUI look
+  do
+    local U = ns.UI
+    assert(U.themeName == "classic", "no ElvUI: Tradewise's own look")
+    local handled = {}
+    ElvUI = { { GetModule = function(_, m) return m == "Skins" and {
+      HandleEditBox = function(_, w) handled[#handled + 1] = "edit" end,
+      HandleCloseButton = function(_, w) handled[#handled + 1] = "close" end } or nil end } }
+    U.themeName = nil
+    assert(U.Theme().flat and U.themeName == "elvui", "ElvUI loaded: its look")
+    local fr = widget(); local templ
+    fr.SetTemplate = function(_, t) templ = t end
+    U.SkinFrame(fr); U.SkinWidget("edit", widget()); U.SkinWidget("close", widget())
+    assert(templ == "Transparent" and handled[1] == "edit" and handled[2] == "close", "ElvUI skins the frame and widgets")
+    ns.db.elvuiLook = false; U.themeName = nil
+    assert(not U.Theme().flat, "option off: Tradewise's own look")
+    ns.db.elvuiLook = nil; ElvUI = nil; U.themeName = nil; U.Theme()
+    print("elvui look passed")
+  end
   rawget(panel.queueBtn, "scripts").OnClick(panel.queueBtn)
   assert(ns.Queue.Count(ns.UI.state.recipeID) > 0, "panel Queue button queues the crafts shown")
   ns.Queue.Clear()

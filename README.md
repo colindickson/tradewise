@@ -36,7 +36,7 @@ The slash command is `/tw`.
 | World of Warcraft: Forever client | Yes | The TOC targets interface `16001`. |
 | [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (the Forever build) | Strongly recommended | Supplies every auction price, the daily price history behind the charts and trends, disenchant values, shopping lists and price searches. Without it Tradewise still works, but you type prices in yourself. |
 | A bag addon | No | Bag markers work with the default bags and with BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. |
-| ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it. |
+| ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it, and Tradewise's windows take ElvUI's look. |
 
 Tradewise talks to Auctionator only through its public API, so Auctionator updates don't break it. The one exception is reading price history, which falls back to Tradewise's own price log if Auctionator ever changes it (see [Troubleshooting](#troubleshooting-and-known-limits)).
 
@@ -351,6 +351,7 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Show my queue under the profession window | On |
 | | Window size (%), 70-130 | 100 |
 | | Compact panel | Off |
+| | Match ElvUI's look (when ElvUI is loaded) | On |
 | Leveling guide | Coach in the profession window | On |
 | | Select the guide's recipe when I open a profession | On |
 | Gathering meter | Track gathering in the background | On |
@@ -427,7 +428,7 @@ Tradewise is tested outside the game against a fake WoW API (see [Development](#
 - **Recipes or colours missing:** open the profession window again; recipes and skill-up colours are read from it.
 
 - **Bag markers missing in your bag addon:** type `/tw debug`. The "bag addons" line says which bag addons are loaded and whether the markers hooked into each. "loaded but NOT hooked" means that addon changed how it draws its buttons; please report it with the addon's version. Tooltips work in every bag addon regardless, since they all use the game's own tooltip.
-- **ElvUI:** Tradewise's windows keep their own look (they aren't reskinned to ElvUI's style). Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
+- **ElvUI:** with ElvUI loaded, Tradewise's windows, buttons and boxes take ElvUI's flat dark look (ElvUI's own skinning for edit boxes and close buttons). Turn off "Match ElvUI's look" in Options to keep Tradewise's own look; the change takes effect after a /reload. Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
 
 Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues), with the output of `/tw debug` where it helps.
 

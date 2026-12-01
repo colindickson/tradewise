@@ -715,6 +715,8 @@ local function create()
   UI.Gradient(band, { 0.23, 0.18, 0.11, 1 }, { 0.15, 0.115, 0.075, 1 })
   local bandLine = UI.Tex(win, "BORDER", 0.35, 0.27, 0.16, 1)
   bandLine:SetPoint("TOPLEFT", 3, -53); bandLine:SetPoint("TOPRIGHT", -3, -53); bandLine:SetHeight(1)
+  UI.SkinFrame(win, band)
+  if UI.Theme().flat then bandLine:SetColorTexture(0, 0, 0, 1) end
 
   win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
   win.title:SetPoint("TOPLEFT", 16, -10)
@@ -732,6 +734,7 @@ local function create()
   win.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   win.subHover:Hide()
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
+  UI.SkinWidget("close", close)
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() Best.Toggle(false) end)
 
@@ -758,6 +761,7 @@ local function create()
 
   -- search, between the title and the view tabs: filters every view
   local search = CreateFrame("EditBox", "TradewiseBestSearch", win, "SearchBoxTemplate")
+  UI.SkinWidget("edit", search)
   search:SetSize(180, 20)
   search:SetPoint("TOPRIGHT", win, "TOPRIGHT", x - 12, -10)
   search:SetAutoFocus(false)

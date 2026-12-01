@@ -171,6 +171,7 @@ local ns = {}
 local handlers = {}
 local baseRegister = Region.RegisterEvent
 function Region:RegisterEvent(ev) handlers[ev] = handlers[ev] or {}; table.insert(handlers[ev], self) end
+if SCENE == "elvui" then ElvUI = { {} } end -- ElvUI loaded (no Skins module: the flat stand-in)
 local toc = io.open("Tradewise/Tradewise.toc"):read("*a")
 for file in toc:gmatch("\n([%w_]+)%.lua") do
   assert(loadfile("Tradewise/" .. file .. ".lua"))("Tradewise", ns)

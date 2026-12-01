@@ -617,10 +617,12 @@ local function create()
   win:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
   win:EnableMouse(true)
   win:Hide()
+  UI.SkinFrame(win)
 
   win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
   win.title:SetPoint("TOPLEFT", 18, -16)
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
+  UI.SkinWidget("close", close)
   close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() Chart.Toggle(false) end)
 

@@ -84,8 +84,65 @@ local THEMES = {
     segText = { 0.79, 0.71, 0.51 }, segTextOn = { 1, 0.82, 0 },
   },
 }
-function UI.Theme() return THEMES[UI.themeName or "classic"] or THEMES.classic end
+-- ElvUI's look: flat dark greys, black 1px edges, ElvUI's gold for the main button.
+THEMES.elvui = {
+  quiet = { 0.1, 0.1, 0.1, 1 }, quietTop = { 0.13, 0.13, 0.13, 1 }, quietEdge = { 0, 0, 0, 1 },
+  quietText = { 0.9, 0.9, 0.9 },
+  primary = { 0.8, 0.6, 0.02, 1 }, primaryTop = { 0.996, 0.769, 0, 1 }, primaryEdge = { 0, 0, 0, 1 },
+  primaryText = { 0.06, 0.05, 0.02 },
+  linkText = { 0.996, 0.769, 0 },
+  seg = { 0.08, 0.08, 0.08, 1 }, segOn = { 0.24, 0.24, 0.24, 1 }, segEdge = { 0, 0, 0, 1 },
+  segText = { 0.65, 0.65, 0.65 }, segTextOn = { 0.996, 0.769, 0 },
+  flat = true,
+}
 UI.THEMES = THEMES
+
+-- With ElvUI loaded (and the option on), Tradewise's windows take ElvUI's look.
+-- Decided once per login, before any window is built (changing it needs a /reload).
+function UI.PickTheme()
+  local want = ElvUI and ns.db and ns.db.elvuiLook ~= false
+  UI.themeName = want and "elvui" or "classic"
+  return UI.themeName
+end
+
+-- The look is picked the first time a window asks, once saved settings are loaded.
+function UI.Theme()
+  if not UI.themeName and ns.db then UI.PickTheme() end
+  return THEMES[UI.themeName or "classic"] or THEMES.classic
+end
+
+local function elvSkins()
+  local E = type(ElvUI) == "table" and ElvUI[1]
+  if not (E and E.GetModule) then return nil end
+  local ok, S = pcall(E.GetModule, E, "Skins")
+  return ok and S or nil
+end
+
+-- A window's frame (and its header band, if any) in the current look. Classic leaves
+-- them as built; ElvUI gets its "Transparent" template or a flat stand-in.
+function UI.SkinFrame(frame, band)
+  if not UI.Theme().flat or not frame then return end
+  local done = false
+  -- ElvUI adds SetTemplate to every frame; only trust it when ElvUI itself is there
+  if elvSkins() and frame.SetTemplate then done = pcall(frame.SetTemplate, frame, "Transparent") end
+  if not done and frame.SetBackdrop then
+    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
+    frame:SetBackdropColor(0.06, 0.06, 0.06, 0.9)
+    frame:SetBackdropBorderColor(0, 0, 0, 1)
+  end
+  if band then
+    band:SetColorTexture(0.1, 0.1, 0.1, 1)
+    gradient(band, { 0.12, 0.12, 0.12, 1 }, { 0.09, 0.09, 0.09, 1 })
+  end
+end
+
+-- Edit boxes and close buttons through ElvUI's own skinning, when it's there.
+function UI.SkinWidget(kind, widget)
+  if not UI.Theme().flat or not widget then return end
+  local S = elvSkins()
+  local fn = S and ({ edit = "HandleEditBox", close = "HandleCloseButton" })[kind]
+  if fn and S[fn] then pcall(S[fn], S, widget) end
+end
 
 -- An icon with a quality-colored frame around it.
 local function iconBox(parent, size)
@@ -267,6 +324,7 @@ local function buildRow(i)
   local eb = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
   eb:SetSize(76, 16)
   eb:SetPoint("TOPRIGHT", -14, -3)
+  UI.SkinWidget("edit", eb)
   eb:SetAutoFocus(false)
   eb:SetFontObject("GameFontHighlight")
   eb:SetJustifyH("RIGHT")
@@ -369,6 +427,8 @@ local function create()
   gradient(band, { 0.23, 0.18, 0.11, 1 }, { 0.15, 0.115, 0.075, 1 })
   local bandLine = tex(panel, "BORDER", 0.35, 0.27, 0.16, 1)
   bandLine:SetPoint("TOPLEFT", 3, -65); bandLine:SetPoint("TOPRIGHT", -3, -65); bandLine:SetHeight(1)
+  UI.SkinFrame(panel, band)
+  if UI.Theme().flat then bandLine:SetColorTexture(0, 0, 0, 1) end
 
   panel.icon = iconBox(panel, 44)
   panel.icon:SetPoint("TOPLEFT", 14, -12)
@@ -380,6 +440,7 @@ local function create()
 
   local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", -2, -2)
+  UI.SkinWidget("close", close)
 
   -- Recipe search: type part of a name, pick from the list.
   local MAX_RESULTS = 12
@@ -388,6 +449,7 @@ local function create()
   search:SetPoint("TOPLEFT", 20, -73)
   search:SetAutoFocus(false)
   if type(search.Instructions) == "table" then search.Instructions:SetText("Search your recipes") end
+  UI.SkinWidget("edit", search)
   panel.search = search
 
   local drop = CreateFrame("Frame", nil, panel, "BackdropTemplate")
@@ -399,6 +461,7 @@ local function create()
     insets = { left = 3, right = 3, top = 3, bottom = 3 } })
   drop:SetBackdropColor(0.06, 0.045, 0.03, 0.98)
   drop:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
+  UI.SkinFrame(drop)
   drop:Hide()
   panel.drop = drop
   drop.buttons = {}
@@ -557,6 +620,7 @@ local function create()
   footBg:SetPoint("BOTTOMLEFT", 3, 3); footBg:SetPoint("BOTTOMRIGHT", -3, 3); footBg:SetHeight(40)
   local footLine = tex(panel, "BORDER", 0.35, 0.27, 0.16, 1)
   footLine:SetPoint("BOTTOMLEFT", 3, 43); footLine:SetPoint("BOTTOMRIGHT", -3, 43); footLine:SetHeight(1)
+  if UI.Theme().flat then footBg:SetColorTexture(0.08, 0.08, 0.08, 1); footLine:SetColorTexture(0, 0, 0, 1) end
   panel.shopBtn = flatButton(panel, "Shopping list", 104, function()
     if state.recipeID then ns.Bridge.MakeShoppingList(state.recipeID, math.max(1, state.crafts or 1)) end
   end)
@@ -613,6 +677,7 @@ local function create()
   end)
   help:SetScript("OnLeave", function() GameTooltip:Hide() end)
   panel.help = help
+  if UI.Theme().flat then help.bg:SetColorTexture(0.1, 0.1, 0.1, 1); help:SetOutlineColor(0, 0, 0, 1) end
 
   -- compact: one line per reagent, the verdict in the line under the title
   local cbtn = CreateFrame("Button", nil, panel)
@@ -629,6 +694,7 @@ local function create()
   end)
   hint(cbtn, "Compact panel", "Switches between the full panel and a compact one: the verdict goes in the line under the title, and each reagent takes one line. The bars, sparklines and notes are left out.")
   panel.compactBtn = cbtn
+  if UI.Theme().flat then cbtn.bg:SetColorTexture(0.1, 0.1, 0.1, 1); cbtn:SetOutlineColor(0, 0, 0, 1) end
 
   -- start page, shown when no recipe is picked (or from ?)
   local home = CreateFrame("Frame", nil, panel)
