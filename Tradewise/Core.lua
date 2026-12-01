@@ -11,7 +11,8 @@ local defaults = {
   tooltipFull = false,
   recipeProfit = true,
   queueBar = true,        -- queue view of the bar under the profession window    -- profit per craft on the profession window's recipe list    -- false: short item tooltips, Shift shows the full details
-  bagMarks = true,        -- glow + profession icon on bag reagents your professions use
+  bagMarks = true,
+  bagVerdict = false,     -- bag markers say craft / sell on the AH / sell to a vendor instead        -- glow + profession icon on bag reagents your professions use
   staleDays = 2,          -- prices older than this are flagged
   chainDepth = 3,         -- how many crafts deep material tooltips follow chains (1 = no chains)
   tooltipUses = 5,        -- recipes listed in a material's tooltip

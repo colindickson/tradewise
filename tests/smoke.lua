@@ -870,6 +870,27 @@ do
   ns.Options.Set("bagMarks", false)
   assert(not b1.cosMark.icon:IsShown(), "option turns marks off")
   ns.Options.Set("bagMarks", true)
+  -- craft / sell / vendor style
+  local T = ns.Tooltip
+  assert(T.Verdict(4306) == "craft", "silk cloth: craft it (can make hoods)")
+  ns.db.overrides[7050] = 300 -- a vendor pays 300 for a headband; the AH 285 after the cut
+  T.ClearVerdicts()
+  assert(T.Verdict(7050) == "vendor", "headband: vendor it, got " .. tostring(T.Verdict(7050)))
+  local vlines = {}
+  local vtip = { AddLine = function() end, AddDoubleLine = function(_, a, b) vlines[#vlines + 1] = a .. " " .. b end }
+  assert(T.AddVendorLine(vtip, 7050) and vlines[1]:find("Sell to a vendor 3s each"), tostring(vlines[1]))
+  ns.db.overrides[7050] = 5000
+  T.ClearVerdicts()
+  assert(T.Verdict(7050) ~= "vendor", "AH pays more: no vendor marker")
+  assert(not T.AddVendorLine(vtip, 7050), "and no vendor line")
+  ns.db.overrides[7050] = nil
+  ns.Options.Set("bagVerdict", true)
+  local _, vicon = T.Verdict(4306)
+  assert(b1.cosMark.icon:IsShown() and vicon == "Interface\\Icons\\Trade_Tailoring", "craft marker: " .. tostring(vicon))
+  assert(not b1.cosMark.glow:IsShown(), "no glow in this style")
+  ns.Options.Set("bagVerdict", false)
+  assert(b1.cosMark.glow:IsShown(), "glow back with the reagent style")
+  print("craft/sell/vendor markers passed")
   C_Container.GetContainerItemInfo = oldInfo
   ContainerFrame1 = nil
 end
@@ -878,8 +899,11 @@ do
   ns.CharTable("skill")["Tailoring"] = { level = 150, max = 225 }
   local function btn() local b = widget(); b.shown = true; return b end
   -- Baganator
-  local widgetSpec
-  Baganator = { API = { RegisterCornerWidget = function(label, id, onUpdate, onInit, pos, fast) widgetSpec = { onUpdate = onUpdate, onInit = onInit, pos = pos } end,
+  local widgetSpec, verdictSpec
+  Baganator = { API = { RegisterCornerWidget = function(label, id, onUpdate, onInit, pos, fast)
+      local spec = { onUpdate = onUpdate, onInit = onInit, pos = pos }
+      if id == "tradewise_verdict" then verdictSpec = spec else widgetSpec = spec end
+    end,
     RequestItemButtonsRefresh = function() end } }
   -- BetterBags (AceAddon) and AdiBags (AceEvent)
   local bbHandlers, adiHandler = {}, nil
@@ -923,6 +947,13 @@ do
   CreateFrame = realCreateFrame
   assert(w.icon and w.glow and w.glow.owner == w, "Baganator: the glow belongs to the corner widget")
   assert(not ib.cosMark, "Baganator: nothing drawn on the item button itself")
+  -- the craft / sell / vendor widget only shows with that option on
+  local vw = verdictSpec.onInit(btn())
+  assert(not verdictSpec.onUpdate(vw, { itemID = 4306 }), "verdict widget off by default")
+  ns.db.bagVerdict = true
+  assert(verdictSpec.onUpdate(vw, { itemID = 4306 }), "verdict widget: craft silk cloth")
+  assert(not widgetSpec.onUpdate(w, { itemID = 4306 }), "profession widget steps aside")
+  ns.db.bagVerdict = false
   local function baganatorDraw(details)
     w:Hide()
     if details.itemID and widgetSpec.onUpdate(w, details) then w:Show() end

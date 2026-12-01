@@ -293,6 +293,8 @@ Item tooltips are short by default: the sell-raw price, the best recipe for a ma
 - **Price trends:** see [Price trends](#price-trends).
 - **Auctionator:** Tradewise lines also appear when you hover items in Auctionator's Selling tab.
 - **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move or turn off in its settings, under the item icon corners), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. `/tw debug` says which of them Tradewise hooked into.
+- **Craft, sell or vendor markers (optional):** turn on "Bag markers say what to do" in Options and each marker says what to do with the item instead. The profession's icon with a green border: one of your recipes earns more than selling it, and you have the mats to make it now. A coin with a gold border: a reagent you'd best sell on the auction house. A vendor icon with a grey border: a vendor pays at least what the auction house would after its cut, so skip the auction house. Grey (junk) items are left alone. In Baganator this is its own corner widget, "Tradewise: craft, sell or vendor".
+- **Sell to a vendor:** the tooltip of any item a vendor pays more for than the auction house (after the cut) says so, with both prices.
 
 Each of these can be turned off or tuned in [Options](#options) (Tooltips).
 
@@ -358,6 +360,7 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Show which professions use a reagent | On |
 | | Show profit per craft in the profession window | On |
 | | Mark reagents for your professions in your bags | On |
+| | Bag markers say what to do: craft, sell or vendor | Off |
 | | Recipes listed for a material, 1-10 | 5 |
 | | Crafting chain depth, 1-4 (1 = direct uses only) | 3 |
 | Price trends | Show price trends in tooltips | On |
