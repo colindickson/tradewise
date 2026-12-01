@@ -426,7 +426,7 @@ local function createBar(pf)
   bar.sub:SetPoint("TOPLEFT", 78, -25)
   bar.create = UI.Button(bar, "Create", 92, function(self)
     if self.recipeID and self.n and C_TradeSkillUI.CraftRecipe then pcall(C_TradeSkillUI.CraftRecipe, self.recipeID, self.n) end
-  end, 24)
+  end, 24, "primary")
   bar.create:SetPoint("RIGHT", -10, 0)
   bar:EnableMouse(true)
   bar:SetScript("OnEnter", function(self)

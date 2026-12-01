@@ -512,7 +512,7 @@ local function create()
   UI.Hint(f.basis, "Prices",
     "Click to switch between each item's long-term typical auction price (the median: steadier, and the default) and its latest price. The typical price uses Auctionator's price history plus Tradewise's own log. Auction prices are shown after the auction house cut.")
 
-  f.startBtn = UI.Button(f, "Start farming", 100, function() if Gather.Farm() then Gather.Stop() else Gather.Start() end end)
+  f.startBtn = UI.Button(f, "Start farming", 100, function() if Gather.Farm() then Gather.Stop() else Gather.Start() end end, 22, "primary")
   f.pauseBtn = UI.Button(f, "Pause", 72, function() Gather.Pause() end)
   f.histBtn = UI.Button(f, "History", 66, function() end)
   f.histBtn:SetScript("OnEnter", function(self) Gather.HistoryTooltip(self) end)

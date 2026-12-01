@@ -1021,7 +1021,7 @@ do
   -- farming session
   SlashCmdList.TRADEWISE("farm")
   assert(G.Farm(), "/tw farm starts a session")
-  assert(TradewiseGather.startBtn.text == "Stop", "button says Stop while farming")
+  assert(TradewiseGather.startBtn:GetText() == "Stop", "button says Stop while farming")
   now = now + 600; clockT = clockT + 600
   fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-4", 2575); loot(2770, 5)
   local farm = G.Farm()

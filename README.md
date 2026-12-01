@@ -99,10 +99,10 @@ The panel compares three things you can do with the mats for a recipe.
 | Control | What it does |
 |---|---|
 | `-` / `+` | How many crafts to compare. Defaults to the most your bags allow. Going past that plans extra crafts, and missing mats show as "buy N". |
-| **Capital 5% / Goblin 15%** | Switches the auction house cut. |
-| **Bags only / Bags + Bank** | Switches what counts as "have". |
+| **Capital 5% \| Goblin 15%** | The auction house cut. Both choices show; the lit one is in use. |
+| **Bags \| Bags + Bank** | What counts as "have". |
 | **Best crafts** | Opens the [Best crafts window](#best-crafts-window). |
-| **Queue** | Adds the number of crafts shown to the [craft queue](#craft-queue-and-restock). |
+| **Queue N** (gold) | Adds the N crafts shown to the [craft queue](#craft-queue-and-restock). |
 | **Shopping list** | Puts the mats you're missing for the crafts shown into an Auctionator shopping list called "Tradewise", with quantities. |
 | **Check prices** | With the auction house open, runs an exact Auctionator search for just this recipe's reagents and product, so you don't need a full scan. |
 | **Chart >>** | Slides out the [price chart](#price-chart). |

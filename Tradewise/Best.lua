@@ -822,7 +822,7 @@ local function create()
   win.scroll = UI.Text(win, "GameFontDisableSmall", "RIGHT", 160)
   win.scroll:SetPoint("BOTTOMRIGHT", -16, 18)
   -- queue buttons
-  win.craftBtn = UI.Button(win, "Craft next", 92, function() ns.Queue.CraftNext() end)
+  win.craftBtn = UI.Button(win, "Craft next", 92, function() ns.Queue.CraftNext() end, 22, "primary")
   win.craftBtn:SetPoint("BOTTOMRIGHT", -14, 12)
   UI.Hint(win.craftBtn, "Craft next", "Crafts the first step you have the mats for in your bags (intermediates first), in the open profession window.")
   win.shopBtn = UI.Button(win, "Shopping list", 104, function() ns.Queue.ShoppingList() end)
