@@ -404,6 +404,10 @@ local ICONS = {
   ["icon:4305"] = "repeating-linear-gradient(135deg,#d8d2e8 0 4px,#a89cc8 4px 8px)",
   ["icon:6260"] = "radial-gradient(circle at 50% 60%,#3d7bff 0,#1a3b8f 60%,#0a1a40 100%)",
   ["icon:2321"] = "radial-gradient(circle,#efe6cf 0 30%,#a08d63 32% 60%,#3d3222 62%)",
+  -- the start page's ready-check marks
+  ["Interface\\RaidFrame\\ReadyCheck-Ready"] = "radial-gradient(circle,#5fe07a 0 45%,#1c6b2c 50% 62%,transparent 66%)",
+  ["Interface\\RaidFrame\\ReadyCheck-Waiting"] = "radial-gradient(circle,#ffd36b 0 45%,#8a5d0c 50% 62%,transparent 66%)",
+  ["Interface\\RaidFrame\\ReadyCheck-NotReady"] = "radial-gradient(circle,#ff6a5a 0 45%,#7a160c 50% 62%,transparent 66%)",
 }
 
 local html = {}

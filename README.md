@@ -72,7 +72,7 @@ The TOC says interface `16001`, Forever's beta build. If the addon shows as out 
 3. Visit your bank once so your banked mats count.
 4. Click any recipe in the profession window. The panel opens beside it with a verdict.
 
-Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner, or `/tw start`) shows the **start page**: a short checklist of whether you have prices, which professions it has learned and whether your bank is counted, each with what to do next. Three buttons below it go to your best crafts, a crafting session (the queue) and leveling. Hover **?** for a one-glance guide to the panel.
+Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner, or `/tw start`) shows the **start page**: a short checklist of whether you have prices, which professions it has learned and whether your bank is counted, each with what to do next. Each step is green when it's done, amber when it needs a look and grey when it's optional, and the corner counts how many are done. Items with no price are named, and with the auction house open a **Search it** button searches Auctionator for them. Three buttons below it go to your best crafts, a crafting session (the queue) and leveling. Hover **?** for a one-glance guide to the panel.
 
 ## Opening Tradewise
 

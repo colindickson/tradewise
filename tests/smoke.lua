@@ -554,6 +554,22 @@ do
   assert(panel.home.shown and not panel.verdictBox.shown, "? opens the start page")
   local st = ns.UI.HomeStatus()
   assert(#st == 3 and st[2][2]:find("recipes learned in 2 professions"), "recipe step shows learned recipes: " .. st[2][2])
+  assert(st[2][4] == "done", "a finished step is marked done")
+  for _, x in ipairs(st) do assert(({ done = 1, todo = 1, blocked = 1, optional = 1 })[x[4]], "every step has a state") end
+  assert(panel.home.done.text:find("of 3 done", 1, true), "the start page counts finished steps: " .. tostring(panel.home.done.text))
+  -- an item with no price is named, and with the auction house open there's a button to search it
+  local saved = ahPrices[7050]; ahPrices[7050] = nil
+  local oldSell = items[7050][3]; items[7050][3] = 0
+  st = ns.UI.HomeStatus()
+  assert(st[1][4] == "todo" and st[1][3]:find("Silk Headband", 1, true), "the missing price is named: " .. st[1][3])
+  local isOpen = ns.Bridge.IsAuctionHouseOpen
+  ns.Bridge.IsAuctionHouseOpen = function() return true end
+  st = ns.UI.HomeStatus()
+  assert(st[1][5] and st[1][5][1] == "Search it", "AH open: a Search it button")
+  st[1][5][2]()
+  assert(Auctionator.searched and Auctionator.searched[1] == "Silk Headband", "Search it searches the item with no price")
+  ns.Bridge.IsAuctionHouseOpen = isOpen
+  ahPrices[7050], items[7050][3] = saved, oldSell
   rawget(panel.help, "scripts").OnEnter(panel.help)
   rawget(panel.home.buttons[3], "scripts").OnClick(panel.home.buttons[3])
   assert(ns.Best.IsShown() and ns.db.bestMode == "level", "start page opens the leveling view")

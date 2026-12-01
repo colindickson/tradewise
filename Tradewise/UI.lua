@@ -623,6 +623,8 @@ local function create()
   home.title:SetPoint("TOPLEFT", 2, 0)
   home.title:SetTextColor(SECTION[1], SECTION[2], SECTION[3])
   home.title:SetText("GETTING STARTED")
+  home.done = text(home, "GameFontDisableSmall", "RIGHT", 160)
+  home.done:SetPoint("TOPRIGHT", -2, 0)
   home.steps = {}
   for i = 1, 3 do
     local st = CreateFrame("Frame", nil, home)
@@ -637,6 +639,10 @@ local function create()
     st.head:SetPoint("TOPLEFT", 36, -7)
     st.body = text(st, "GameFontDisableSmall", "LEFT", W - 80)
     st.body:SetPoint("TOPLEFT", 36, -25)
+    -- a one-click fix, when there is one (e.g. search the items with no price)
+    st.action = flatButton(st, "", 92, function(self) if self.run then self.run() end end, 20)
+    st.action:SetPoint("RIGHT", -8, 0)
+    st.action:Hide()
     home.steps[i] = st
   end
   home.actions = text(home, "GameFontNormalSmall", "LEFT", W - 28)
@@ -686,28 +692,41 @@ local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local WAITING = "Interface\\RaidFrame\\ReadyCheck-Waiting"
 local NOTREADY = "Interface\\RaidFrame\\ReadyCheck-NotReady"
 
--- Live status for the three setup steps.
+-- "Thick Leather", "Thick Leather and Silk Cloth", "Thick Leather, Silk Cloth and 3 more"
+local function nameList(ids)
+  local names = {}
+  for i = 1, math.min(2, #ids) do names[i] = (itemInfo(ids[i])) end
+  if #ids <= 2 then return table.concat(names, " and ") end
+  return table.concat(names, ", ") .. (" and %d more"):format(#ids - 2)
+end
+
+-- Live status for the three setup steps: { icon, head, body, state, action }.
+-- state: "done", "todo" (needs a look), "blocked" (can't work yet) or "optional".
+-- action (or nil): { label, run } for a one-click fix.
 function UI.HomeStatus()
   local out = {}
   -- 1. prices
-  local items, priced, total = {}, 0, 0
+  local items, priced, total, missing = {}, 0, 0, {}
   for _, r in pairs(ns.db.recipes) do
     if r.outItemID and not r.isEnchant then items[r.outItemID] = true end
     for _, rg in ipairs(r.reagents) do if not ns.Prices.IsVendorItem(rg.itemID) then items[rg.itemID] = true end end
   end
   for id in pairs(items) do
     total = total + 1
-    if ns.Prices.Get(id) then priced = priced + 1 end
+    if ns.Prices.Get(id) then priced = priced + 1 else table.insert(missing, id) end
   end
+  table.sort(missing, function(a, b) return (itemInfo(a)) < (itemInfo(b)) end)
   if not ns.Prices.HasAuctionator() then
-    out[1] = { NOTREADY, "Install Auctionator for prices", "Without it, click any price box in a recipe and type a price in." }
+    out[1] = { NOTREADY, "Install Auctionator for prices", "Without it, click any price box in a recipe and type a price in.", "blocked" }
   elseif total == 0 then
-    out[1] = { WAITING, "Prices: Auctionator is ready", "Open the auction house and run a full scan from Auctionator's tab." }
+    out[1] = { WAITING, "Prices: Auctionator is ready", "Open the auction house and run a full scan from Auctionator's tab.", "todo" }
   elseif priced < total then
-    out[1] = { priced >= total * 0.8 and READY or WAITING, ("Prices for %d of %d items"):format(priced, total),
-      "Run a full Auctionator scan at the auction house to fill the gaps." }
+    local ahOpen = ns.Bridge and ns.Bridge.IsAuctionHouseOpen() or false
+    out[1] = { WAITING, ("Prices for %d of %d items"):format(priced, total),
+      "No price: " .. color(WARN, nameList(missing)) .. (ahOpen and "" or color(DIM, ". Search at the auction house.")), "todo",
+      ahOpen and { #missing == 1 and "Search it" or "Search them", function() ns.Bridge.SearchItems(missing, "Search") end } or nil }
   else
-    out[1] = { READY, ("Prices for all %d items"):format(total), "Scan again every day or two to keep them fresh." }
+    out[1] = { READY, ("Prices for all %d items"):format(total), "Scan again every day or two to keep them fresh.", "done" }
   end
   -- 2. recipes
   local known = ns.Recipes.KnownHere and ns.Recipes.KnownHere()
@@ -720,30 +739,52 @@ function UI.HomeStatus()
   end
   table.sort(profs)
   if n == 0 or not known then
-    out[2] = { WAITING, "Open each of your profession windows once", "That's how Tradewise learns this character's recipes." }
+    out[2] = { WAITING, "Open each of your profession windows once", "That's how Tradewise learns this character's recipes.", "todo" }
   else
     out[2] = { READY, ("%d recipes learned in %d profession%s"):format(n, #profs, #profs == 1 and "" or "s"),
-      #profs > 0 and table.concat(profs, ", ") or "Open a profession again after learning new recipes." }
+      #profs > 0 and table.concat(profs, ", ") or "Open a profession again after learning new recipes.", "done" }
   end
   -- 3. bank
   local age = ns.Inventory.BankAge()
   if not ns.db.includeBank then
-    out[3] = { READY, "Counting your bags only", "Turn on Bags + Bank in a recipe to count bank mats too." }
+    out[3] = { READY, "Counting your bags only", "Turn on Bags + Bank in a recipe to count bank mats too.", "done" }
   elseif age then
-    out[3] = { READY, "Bank mats count too", "Your bank was saved " .. age .. ". It updates each visit." }
+    out[3] = { READY, "Bank mats count too", "Your bank was saved " .. age .. ". It updates each visit.", "done" }
   else
-    out[3] = { WAITING, "Visit your bank once (optional)", "Then mats in the bank count as mats you have." }
+    out[3] = { WAITING, "Visit your bank once " .. color(DIM, "(optional)"), "Then mats in the bank count as mats you have.", "optional" }
   end
   return out
 end
 
+-- Row colours by state: background, outline.
+local STEP_LOOK = {
+  done = { { 0.24, 0.81, 0.42, 0.09 }, { 0.24, 0.81, 0.42, 0.45 } },
+  todo = { { 0.94, 0.64, 0.23, 0.1 }, { 0.94, 0.64, 0.23, 0.5 } },
+  blocked = { { 0.94, 0.35, 0.31, 0.1 }, { 0.94, 0.35, 0.31, 0.5 } },
+  optional = { { 0.12, 0.095, 0.065, 1 }, { 0.3, 0.24, 0.14, 1 } },
+}
+
 function UI.FillHome()
   local home = panel.home
+  local done, all = 0, 0
   for i, st in ipairs(UI.HomeStatus()) do
-    home.steps[i].mark:SetTexture(st[1])
-    home.steps[i].head:SetText(st[2])
-    home.steps[i].body:SetText(st[3])
+    local row = home.steps[i]
+    local look = STEP_LOOK[st[4]] or STEP_LOOK.optional
+    row.mark:SetTexture(st[1])
+    if row.mark.SetDesaturated then row.mark:SetDesaturated(st[4] == "optional") end
+    row.bg:SetColorTexture(unpack(look[1]))
+    row:SetOutlineColor(unpack(look[2]))
+    row.head:SetText(st[2])
+    row.body:SetText(st[3])
+    local a = st[5]
+    row.action.run = a and a[2] or nil
+    if a then row.action:SetText(a[1]) end
+    row.action:SetShown(a ~= nil)
+    row.head:SetWidth(a and W - 180 or W - 80); row.body:SetWidth(a and W - 180 or W - 80)
+    all = all + 1
+    if st[4] == "done" then done = done + 1 end
   end
+  home.done:SetText(("%d of %d done"):format(done, all))
   local r = state.recipeID and ns.Recipes.Get(state.recipeID)
   if r then
     local name = (r.outItemID and C_Item.GetItemInfo(r.outItemID)) or r.name or "recipe"
