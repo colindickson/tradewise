@@ -210,6 +210,7 @@ The cheapest recipes for your next skill points, lowest cost per point first. Se
 - **Intermediates:** the plan crafts intermediates first when that's cheaper than buying them (for example Bolts of Silk Cloth for hoods, when 4 Silk Cloth cost less than a bolt), up to 3 steps deep.
 - **Shopping list** puts everything the queue still needs into one Auctionator list. Vendor supplies are listed in chat.
 - **Craft next** crafts the first step you have the mats for in your bags (crafting needs the mats on you, not in the bank), in the open profession window. If the game doesn't let the addon start the craft, it selects the recipe and you press Create. Finished crafts count down the queue.
+- **Queue bar:** when you open a profession you have queued crafts for, a bar under its window shows how many crafts are left, the next one you can make (and what you're short for it), the steps after it, what the queue still needs you to buy, and a **Craft** button for the next step. If the leveling guide is on for that profession too, a link on the bar switches between your queue and the guide. Hover the bar for the whole list.
 
 The queue and restock targets are saved per character.
 
@@ -344,6 +345,7 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Open with the auction house | On |
 | | Show a tab on the profession window | On |
 | | Show minimap button | On |
+| | Show my queue under the profession window | On |
 | Leveling guide | Coach in the profession window | On |
 | | Select the guide's recipe when I open a profession | On |
 | Gathering meter | Track gathering in the background | On |

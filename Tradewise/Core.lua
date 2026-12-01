@@ -9,7 +9,8 @@ local defaults = {
   tooltips = true,        -- add Tradewise lines to item tooltips
   usedByTooltip = true,   -- "Used by: <professions>" on crafting reagents
   tooltipFull = false,
-  recipeProfit = true,    -- profit per craft on the profession window's recipe list    -- false: short item tooltips, Shift shows the full details
+  recipeProfit = true,
+  queueBar = true,        -- queue view of the bar under the profession window    -- profit per craft on the profession window's recipe list    -- false: short item tooltips, Shift shows the full details
   bagMarks = true,        -- glow + profession icon on bag reagents your professions use
   staleDays = 2,          -- prices older than this are flagged
   chainDepth = 3,         -- how many crafts deep material tooltips follow chains (1 = no chains)

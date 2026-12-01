@@ -1171,6 +1171,31 @@ do
   T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end })
   assert(not btn.twProfit:IsShown(), "option hides the profit")
   ns.Options.Set("recipeProfit", true)
+  -- queue view: your queued crafts for this profession
+  do
+    local Q = ns.Queue
+    Q.Clear(); Q.Add(8786, 2)
+    G.Coach.Refresh()
+    assert(bar.mode == "queue", "queued crafts show the queue view")
+    assert(bar.main.text:find("Next: ") and bar.main.text:find("x2"), bar.main.text)
+    assert(bar.count.text == "2", "crafts left: " .. tostring(bar.count.text))
+    assert(bar.modeBtn:IsShown() and bar.modeBtn:GetText() == "Guide", "switch back to the guide")
+    crafted = nil
+    rawget(bar.create, "scripts").OnClick(bar.create)
+    assert(crafted and crafted[1] == 8786, "Craft crafts the queued recipe")
+    rawget(bar.modeBtn, "scripts").OnClick(bar.modeBtn)
+    assert(bar.mode == "guide" and bar.modeBtn:GetText() == "Queue (1)", "switched to the guide")
+    assert(bar.main.text:find("132"), bar.main.text)
+    ns.db.coachMode = nil
+    -- with the guide off, the queue still shows
+    ns.Options.Set("coach", false)
+    assert(bar:IsShown() and bar.mode == "queue" and not bar.modeBtn:IsShown(), "queue bar without the guide")
+    ns.Options.Set("coach", true)
+    Q.Clear()
+    G.Coach.Refresh()
+    assert(bar.mode == "guide", "empty queue: back to the guide")
+    print("queue bar passed")
+  end
   -- the option turns it all off
   ns.Options.Set("coach", false)
   assert(not bar:IsShown(), "option hides the bar")
