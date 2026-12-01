@@ -691,14 +691,16 @@ local function create()
   bandLine:SetPoint("TOPLEFT", 3, -53); bandLine:SetPoint("TOPRIGHT", -3, -53); bandLine:SetHeight(1)
 
   win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
-  win.title:SetPoint("TOPLEFT", 16, -12)
+  win.title:SetPoint("TOPLEFT", 16, -10)
   win.title:SetText("Best crafts")
-  win.sub = UI.Text(win, "GameFontDisableSmall", "LEFT", 520)
-  win.sub:SetPoint("TOPLEFT", 16, -33)
+  -- The line under the title gets the window's whole width, below the view tabs: the
+  -- leveling guide's line is long, and at 520 px beside the tabs it was cut off.
+  win.sub = UI.Text(win, "GameFontDisableSmall", "LEFT", WIDTH - 32)
+  win.sub:SetPoint("TOPLEFT", 16, -36)
   -- hover the guide line for the whole route
   win.subHover = CreateFrame("Frame", nil, win)
   win.subHover:SetPoint("TOPLEFT", win.sub, "TOPLEFT", -2, 3)
-  win.subHover:SetSize(520, 16)
+  win.subHover:SetSize(WIDTH - 28, 16)
   win.subHover:EnableMouse(true)
   win.subHover:SetScript("OnEnter", function(self) Best.GuideTooltip(self) end)
   win.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -722,7 +724,7 @@ local function create()
     local b = ns.Chart.SegButton(win, VIEWS[m].label, w, function()
       ns.db.bestMode = m; offset = 0; Best.Refresh()
     end)
-    b:SetPoint("TOPRIGHT", x, -16); x = x - w + 1
+    b:SetPoint("TOPRIGHT", x, -10); x = x - w + 1
     b.mode = m
     UI.Hint(b, VIEWS[m].label, hints[m])
     table.insert(win.modes, b)
