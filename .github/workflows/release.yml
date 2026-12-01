@@ -110,7 +110,7 @@ jobs:
             scripts/changelog.sh "${{ steps.version.outputs.version }}"
             echo
             echo "### Install"
-            echo "Unzip into \`World of Warcraft\\_forever_\\Interface\\AddOns\\\` (both the \`Tradewise\` and \`CraftOrSell\` folders), or run the installer from \`installer/\`. Restart the game if this release adds files."
+            echo "Unzip into \`World of Warcraft\\_forever_\\Interface\\AddOns\\\` (the \`Tradewise\` folder), or run the installer from \`installer/\`. Restart the game if this release adds files."
           } > notes.md
           cat notes.md
 

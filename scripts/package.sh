@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the addon zip locally with nothing but bash and zip: Tradewise/ and the
-# CraftOrSell/ stub, ready to unzip into World of Warcraft\_forever_\Interface\AddOns\.
+# Builds the addon zip locally with nothing but bash and zip: the Tradewise/ folder,
+# ready to unzip into World of Warcraft\_forever_\Interface\AddOns\.
 # Only the .toc files and the files they load go in, so test fakes and notes never ship.
 # Releases are built by the BigWigs packager from .pkgmeta; CI checks both builds hold
 # the same files.
@@ -16,7 +16,7 @@ zip="$out/Tradewise-$version.zip"
 rm -rf "$stage" "$zip"
 mkdir -p "$stage"
 
-for addon in Tradewise CraftOrSell; do
+for addon in Tradewise; do
   toc="$addon/$addon.toc"
   mkdir -p "$stage/$addon"
   cp "$toc" "$stage/$addon/"
@@ -30,13 +30,13 @@ for addon in Tradewise CraftOrSell; do
 done
 
 # files in the addon folder that no .toc loads are probably a mistake
-for addon in Tradewise CraftOrSell; do
+for addon in Tradewise; do
   for f in "$addon"/*.lua "$addon"/*.xml; do
     [ -e "$f" ] || continue
     [ -e "$stage/$f" ] || echo "warning: $f is not listed in $addon/$addon.toc and was left out" >&2
   done
 done
 
-(cd "$stage" && zip -qr -X "../$(basename "$zip")" Tradewise CraftOrSell)
+(cd "$stage" && zip -qr -X "../$(basename "$zip")" Tradewise)
 rm -rf "$stage"
 echo "$zip"

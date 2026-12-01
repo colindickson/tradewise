@@ -1,4 +1,4 @@
--- luacheck config for the Tradewise addon. Run: luacheck Tradewise CraftOrSell
+-- luacheck config for the Tradewise addon. Run: luacheck Tradewise
 std = "lua51"
 max_line_length = false
 codes = true
@@ -15,7 +15,6 @@ ignore = {
 -- Globals the addon defines (saved variables, slash command, addon compartment hooks).
 globals = {
   "TradewiseDB",
-  "CraftOrSellDB",
   "SLASH_TRADEWISE1",
   "SlashCmdList",
   "Tradewise_OnAddonCompartmentClick",

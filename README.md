@@ -2,7 +2,7 @@
 
 **Your crafting advisor for World of Warcraft: Forever.** Tradewise tells you whether to craft with the mats in your bags or sell them raw, ranks every recipe you know by profit, plans a crafting session with a shopping list, works out the cheapest way to level a profession, follows built-in 1-300 leveling guides, measures what your gathering earns per hour, and learns from your own auction sales. Prices come from [Auctionator](#auctionator-integration) scans.
 
-*Formerly Craft or Sell.* The slash command is `/tw`.
+The slash command is `/tw`.
 
 ## Contents
 
@@ -10,7 +10,7 @@
 - [Installation](#installation)
 - [Getting started](#getting-started)
 - [Opening Tradewise](#opening-tradewise)
-- [The panel: craft or sell?](#the-panel-craft-or-sell)
+- [The panel: craft it or sell the mats?](#the-panel-craft-it-or-sell-the-mats)
 - [Price chart](#price-chart)
 - [Best crafts window](#best-crafts-window)
 - [Craft queue and restock](#craft-queue-and-restock)
@@ -45,14 +45,14 @@ Tradewise talks to Auctionator only through its public API, so Auctionator updat
 ### From the release zip
 
 1. Download `Tradewise-vX.Y.Z.zip` from the [Releases page](https://github.com/colindickson/tradewise/releases).
-2. Unzip it. It holds two folders, `Tradewise` and `CraftOrSell`.
-3. Put both folders in your Forever AddOns folder: `World of Warcraft\_forever_\Interface\AddOns\`. If that folder doesn't exist, use the folder your other Forever addons are in.
+2. Unzip it. It holds the `Tradewise` folder.
+3. Put that folder in your Forever AddOns folder: `World of Warcraft\_forever_\Interface\AddOns\`. If that folder doesn't exist, use the folder your other Forever addons are in.
 4. Install the Forever build of Auctionator too.
 5. Restart the game fully (a `/reload` doesn't pick up new addon files).
 
 ### With the Windows installer
 
-`installer/Install Tradewise.bat` (with `install-tradewise.ps1` beside it) finds the newest `Tradewise*.zip` in your Downloads folder, so `Tradewise (1).zip` from a repeat download works too. It checks the zip and replaces the `Tradewise` and `CraftOrSell` folders in your AddOns folder. Your saved data lives in the `WTF` folder and is never touched.
+`installer/Install Tradewise.bat` (with `install-tradewise.ps1` beside it) finds the newest `Tradewise*.zip` in your Downloads folder, so `Tradewise (1).zip` from a repeat download works too. It checks the zip and replaces the `Tradewise` folder in your AddOns folder. Your saved data lives in the `WTF` folder and is never touched.
 
 The script has a default AddOns path; point it at yours with parameters:
 
@@ -60,10 +60,6 @@ The script has a default AddOns path; point it at yours with parameters:
 .\install-tradewise.ps1 -AddOns "E:\Games\World of Warcraft\_forever_\Interface\AddOns"
 .\install-tradewise.ps1 -Zip D:\x\Tradewise.zip
 ```
-
-### Coming from Craft or Sell
-
-Install both folders as above: the small `CraftOrSell` folder replaces the old addon. It's a stub that only loads your old `CraftOrSellDB` saved data. On first load Tradewise copies your old prices, recipes, queue and settings into its own data and says so in chat. After that you can delete the `CraftOrSell` folder.
 
 ### "Out of date" at the character screen
 
@@ -88,7 +84,7 @@ Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner
 
 **Placement:** the panel opens beside the profession window, clear of its side tabs, or docks beside the auction house while that's open (reopening on your last recipe). Drag it somewhere else beside the profession window and it opens there from then on. `/tw resetpos` puts it back.
 
-## The panel: craft or sell?
+## The panel: craft it or sell the mats?
 
 The panel compares three things you can do with the mats for a recipe.
 
@@ -428,7 +424,6 @@ Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues)
 
 ```
 Tradewise/        the addon (Tradewise.toc lists the load order)
-CraftOrSell/      stub that carries old Craft or Sell saved data over
 tests/            Lua 5.1 tests against a fake WoW API
 scripts/          test, version check, changelog and local packaging helpers
 installer/        Windows installer for the release zip
@@ -440,10 +435,10 @@ price-share/      Auctionator price-sharing server (separate Node app)
 ### Tests and lint
 
 - **All tests:** `scripts/test.sh` (needs `lua5.1`). It runs every `tests/test_*.lua`, the smoke test and the renderer.
-- **Unit tests:** the profit math, money formatting and price parsing (`tests/test_calc.lua`, hand-worked cases plus 20,000 random cases checked against a separately written formula), price trends (`test_trends.lua`), sales tracking (`test_sales.lua`), the gathering meter (`test_gather.lua`), leveling guides (`test_guides.lua`) and the Craft or Sell migration (`test_migrate.lua`).
+- **Unit tests:** the profit math, money formatting and price parsing (`tests/test_calc.lua`, hand-worked cases plus 20,000 random cases checked against a separately written formula), price trends (`test_trends.lua`), sales tracking (`test_sales.lua`), the gathering meter (`test_gather.lua`) and leveling guides (`test_guides.lua`).
 - **Smoke test:** `lua5.1 tests/smoke.lua` loads every file against a fake WoW API and exercises the panel, tooltips, slash commands, vendor learning and the Auctionator refresh.
 - **Renderer:** `lua5.1 tests/render.lua out.html <scene>` draws the real panel and chart code into an HTML page through a fake frame API that tracks anchors and sizes. Scenes: `candles`, `margin`, `line`, `empty`, `best`, `queue`, `level`, `home`.
-- **Lint:** `luacheck Tradewise CraftOrSell` (install with `luarocks install luacheck`).
+- **Lint:** `luacheck Tradewise` (install with `luarocks install luacheck`).
 
 ### CI
 
@@ -451,4 +446,4 @@ GitHub Actions runs on every push to `main` and every pull request: luacheck, th
 
 ### Releasing
 
-Pushing a tag such as `v0.19.0` builds `Tradewise-v0.19.0.zip` and publishes a GitHub Release with the changelog notes. The version lives in three places that CI checks agree: both TOC files and `CHANGELOG.md`. See [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md). Build a zip locally with `scripts/package.sh`.
+Pushing a tag such as `v0.19.0` builds `Tradewise-v0.19.0.zip` and publishes a GitHub Release with the changelog notes. The version lives in two places that CI checks agree: `Tradewise/Tradewise.toc` and `CHANGELOG.md`. See [RELEASING.md](RELEASING.md) and [CHANGELOG.md](CHANGELOG.md). Build a zip locally with `scripts/package.sh`.

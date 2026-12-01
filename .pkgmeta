@@ -1,6 +1,6 @@
 # Packaging for the BigWigs packager (https://github.com/BigWigsMods/packager), the
-# standard WoW addon release tool, which the Release workflow runs. The repo holds two
-# addon folders plus tooling, so move-folders picks out the addons and everything else
+# standard WoW addon release tool, which the Release workflow runs. The repo holds the
+# addon folder plus tooling, so move-folders picks out the addon and everything else
 # stays out of the zip. The same config works for CurseForge, Wago or WoWInterface
 # uploads later: add their project IDs to the TOC and the API keys as repo secrets.
 package-as: Tradewise
@@ -13,7 +13,6 @@ manual-changelog:
 
 move-folders:
   Tradewise/Tradewise: Tradewise
-  Tradewise/CraftOrSell: CraftOrSell
 
 ignore:
   - tests

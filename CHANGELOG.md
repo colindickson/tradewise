@@ -70,7 +70,6 @@ GitHub release notes.
 - GitHub Actions: lint (luacheck) and tests on every push and pull request, and a
   release workflow that builds `Tradewise-<version>.zip` and publishes a GitHub Release
   when a `v*` tag is pushed.
-- The `CraftOrSell` stub addon is now kept in the repository and packaged with every release.
 - Standard WoW addon repo files: `.pkgmeta` (BigWigs packager), `.luacheckrc`,
   `.editorconfig`, `.gitattributes`, and an `X-Website` line in the TOC files.
 
@@ -110,7 +109,7 @@ GitHub release notes.
 
 ## Earlier versions
 
-Versions before 0.16.0 (including the Craft or Sell releases) were not recorded here.
+Versions before 0.16.0 were not recorded here.
 
 [Unreleased]: https://github.com/colindickson/tradewise/compare/v0.20.1...HEAD
 [0.20.1]: https://github.com/colindickson/tradewise/compare/v0.20.0...v0.20.1

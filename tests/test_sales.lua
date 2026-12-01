@@ -1,5 +1,5 @@
 -- Pure sales math: deposits, sell-through, rates, mail subject patterns, and the
--- leveling planner's cost per point. Run from the craft-or-sell folder: lua5.1 tests/test_sales.lua
+-- leveling planner's cost per point. Run from the repo root: lua5.1 tests/test_sales.lua
 local DAY = 86400
 local NOW = os.time({ year = 2026, month = 11, day = 25, hour = 12 })
 time = function(t) if t then return os.time(t) end return NOW end
