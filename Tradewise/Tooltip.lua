@@ -282,9 +282,10 @@ ns.SafeRegister(shiftWatch, "MODIFIER_STATE_CHANGED")
 shiftWatch:SetScript("OnEvent", function(_, _, key)
   if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
   if not (ns.db and ns.db.tooltips) or ns.db.tooltipFull then return end
-  if GameTooltip and GameTooltip.__cosItem and GameTooltip.IsShown and GameTooltip:IsShown() and GameTooltip.RefreshData then
-    GameTooltip.__cosItem = nil
-    GameTooltip:RefreshData()
+  local tip = _G.GameTooltip
+  if tip and tip.__cosItem and tip.IsShown and tip:IsShown() and tip.RefreshData then
+    tip.__cosItem = nil
+    tip:RefreshData()
   end
 end)
 -- Forget the item when a tooltip is cleared, so lines are added once per showing.

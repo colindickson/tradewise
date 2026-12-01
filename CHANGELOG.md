@@ -9,6 +9,45 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-01
+
+### Added
+- **Profit in the profession window:** each recipe in the recipe list shows what one craft
+  earns over selling its mats ("+1g 20s"), left of the GUIDE / NEXT badge. Orange with a `?`
+  when a reagent has no price. Option: "Show profit per craft in the profession window".
+- **Queue bar under the profession window:** when you've queued crafts for the open
+  profession, the bar shows how many are left, the next one you can make and what you're
+  short for it, the steps after it, what the queue still needs you to buy, and a Craft
+  button. With the leveling guide on too, a link switches between the queue and the guide.
+- **Craft, sell or vendor bag markers (optional):** turn on "Bag markers say what to do"
+  and each marker says what to do with the item: craft it (profession icon, green border),
+  sell it on the auction house (coin, gold border), or sell it to a vendor because a vendor
+  pays at least what the auction house would after its cut (vendor icon, grey border). A
+  separate Baganator corner widget too.
+- **"Sell to a vendor" tooltip line** on any item a vendor pays more for than the auction
+  house after the cut, with both prices.
+- **Best crafts search:** a box at the top finds recipes by the crafted item, the recipe or
+  any of its mats.
+- **Compact panel:** the `-` button beside `?` puts the verdict in the line under the title
+  and each reagent on one line, without the bars, mini charts and notes.
+- **Window size:** an option from 70% to 130% for the panel, Best crafts, the chart and the
+  gathering meter.
+- **ElvUI look:** with ElvUI loaded, Tradewise's windows, buttons and boxes take ElvUI's flat
+  dark style. Option: "Match ElvUI's look" (takes effect after a /reload).
+
+### Changed
+- **Shorter item tooltips:** by default a tooltip shows the sell-raw price, the best recipe
+  and what each unit earns there, what crafting adds, the price trend in a few words and
+  the Used by line. Hold Shift for the full details, or turn on "Always show the full
+  details". Linked items and recipes in the profession window always show everything.
+- **Panel controls:** the auction house cut and bags/bank choices are two-way switches, and
+  the gold **Queue N** button is the one main action. Other buttons are quieter.
+- **Start page:** each step shows whether it's done, needs a look or is optional, names the
+  items still missing a price, and has a button for the next action ("Search it" searches
+  those items at the auction house).
+- **Best crafts:** empty cells show a dash instead of a blank, and the line under the title
+  uses the full width instead of being cut short.
+
 ## [0.20.1] - 2026-11-30
 
 ### Fixed
@@ -111,7 +150,8 @@ GitHub release notes.
 
 Versions before 0.16.0 were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.20.1...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/colindickson/tradewise/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/colindickson/tradewise/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/colindickson/tradewise/compare/v0.18.0...v0.20.0
 [0.18.0]: https://github.com/colindickson/tradewise/releases/tag/v0.18.0

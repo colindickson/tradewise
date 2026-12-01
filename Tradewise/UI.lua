@@ -1078,7 +1078,8 @@ end
 function UI.ApplyScale()
   local s = math.max(0.5, math.min(1.5, ((ns.db and ns.db.uiScale) or 100) / 100))
   if panel and panel.SetScale then panel:SetScale(s) end
-  if TradewiseGather and TradewiseGather.SetScale then TradewiseGather:SetScale(s) end
+  local meter = _G.TradewiseGather
+  if meter and meter.SetScale then meter:SetScale(s) end
 end
 
 local refresh
