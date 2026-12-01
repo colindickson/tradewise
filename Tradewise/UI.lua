@@ -360,6 +360,7 @@ local function create()
   panel:Hide()
   tinsert(UISpecialFrames, "TradewisePanel") -- Escape closes it
   UI.panel = panel
+  if panel.SetScale then panel:SetScale(math.max(0.5, math.min(1.5, (ns.db.uiScale or 100) / 100))) end
 
   -- header band
   local band = tex(panel, "BACKGROUND", 1, 1, 1, 1)
@@ -612,6 +613,22 @@ local function create()
   end)
   help:SetScript("OnLeave", function() GameTooltip:Hide() end)
   panel.help = help
+
+  -- compact: one line per reagent, the verdict in the line under the title
+  local cbtn = CreateFrame("Button", nil, panel)
+  cbtn:SetSize(22, 22)
+  cbtn:SetPoint("RIGHT", help, "LEFT", -4, 0)
+  cbtn.bg = tex(cbtn, "BACKGROUND", 0.29, 0.22, 0.09, 1)
+  cbtn.bg:SetAllPoints()
+  outline(cbtn, TRIM[1], TRIM[2], TRIM[3], 1)
+  cbtn.text = text(cbtn, "GameFontNormal", "CENTER", 22)
+  cbtn.text:SetPoint("CENTER", 0, 1)
+  cbtn:SetScript("OnClick", function()
+    ns.db.compact = not ns.db.compact
+    UI.Refresh()
+  end)
+  hint(cbtn, "Compact panel", "Switches between the full panel and a compact one: the verdict goes in the line under the title, and each reagent takes one line. The bars, sparklines and notes are left out.")
+  panel.compactBtn = cbtn
 
   -- start page, shown when no recipe is picked (or from ?)
   local home = CreateFrame("Frame", nil, panel)
@@ -941,6 +958,47 @@ local function setBar(i, value, maxValue)
 end
 
 local HOME_H = 452
+function UI.IsCompact() return ns.db and ns.db.compact and true or false end
+
+-- Puts the reagent rows and their header where the full or compact panel has them.
+local function placeRows()
+  local c = UI.IsCompact()
+  ROW_H, ROWS_TOP = c and 22 or 34, c and 156 or 292
+  panel.section:ClearAllPoints(); panel.section:SetPoint("TOPLEFT", 16, c and -140 or -276)
+  panel.sectionRight:ClearAllPoints(); panel.sectionRight:SetPoint("TOPRIGHT", -16, c and -140 or -276)
+  panel.sectionRight:SetText(c and "PRICE EACH" or "7 DAYS          PRICE EACH")
+  for i, row in ipairs(rows) do
+    local f = row.frame
+    f:ClearAllPoints(); f:SetPoint("TOPLEFT", 0, -ROWS_TOP - (i - 1) * ROW_H); f:SetHeight(ROW_H)
+    local size = c and 18 or 26
+    row.icon:SetSize(size, size)
+    row.icon:ClearAllPoints(); row.icon:SetPoint("TOPLEFT", 14, c and -2 or -4)
+    row.name:ClearAllPoints(); row.name:SetPoint("TOPLEFT", c and 40 or 48, c and -5 or -4)
+    row.name:SetWidth(c and 150 or 196)
+    row.have:ClearAllPoints(); row.have:SetPoint("TOPLEFT", c and 196 or 110, c and -6 or -19)
+    row.price:ClearAllPoints(); row.price:SetPoint("TOPRIGHT", -14, c and -3 or -3)
+    row.track:SetShown(not c); row.fill:SetShown(not c); row.spark:SetShown(not c); row.change:SetShown(not c)
+  end
+  panel.compactBtn.text:SetText(c and "+" or "-")
+end
+
+-- Compact panel: no verdict box, bars or notes; the verdict goes under the title.
+local function compactLook(home)
+  local c = UI.IsCompact() and not home
+  if not c then return end
+  panel.verdictBox:Hide()
+  for _, bar in ipairs(panel.bars) do
+    for _, k in ipairs({ "label", "track", "fill", "value" }) do bar[k]:Hide() end
+  end
+  local v, val = panel.verdict:GetText() or "", panel.verdictValue:GetText() or ""
+  local line = v .. ((val ~= "") and ("  " .. val) or "")
+  if panel.subShort and panel.subShort ~= "" then
+    line = line .. ((line ~= "") and color(DIM, "  ·  ") or "") .. color(DIM, panel.subShort)
+  end
+  panel.sub:SetText(line)
+  panel.foot:SetText("")
+end
+
 local function layout(nRows)
   if nRows < 0 then panel:SetHeight(HOME_H); return end
   local y = -ROWS_TOP - nRows * ROW_H - 6
@@ -950,10 +1008,20 @@ local function layout(nRows)
   panel:SetHeight(-y + ((notes and notes ~= "") and 38 or 6) + 46)
 end
 
+-- Window scale (Options): the panel, and Best crafts and the chart with it, and the meter.
+function UI.ApplyScale()
+  local s = math.max(0.5, math.min(1.5, ((ns.db and ns.db.uiScale) or 100) / 100))
+  if panel and panel.SetScale then panel:SetScale(s) end
+  if TradewiseGather and TradewiseGather.SetScale then TradewiseGather:SetScale(s) end
+end
+
 local refresh
 function UI.Refresh()
   if not panel or not panel:IsShown() then return end
-  layout(refresh() or 0)
+  placeRows()
+  local n = refresh() or 0
+  compactLook(n < 0)
+  layout(n)
   if ns.Chart then ns.Chart.Refresh() end
 end
 
@@ -965,6 +1033,7 @@ refresh = function()
   for i = 1, 3 do setBar(i, nil) end
   panel.verdict:SetText(""); panel.verdictSub:SetText(""); panel.verdictValue:SetText(""); panel.verdictValueSub:SetText("")
   panel.foot:SetText("")
+  panel.subShort = nil
   panel.section:SetText("")
   setVerdictColor(0.6, 0.6, 0.6)
 
@@ -995,6 +1064,7 @@ refresh = function()
   end
   local yieldText = (r.yield and r.yield > 1) and (("makes %s each, "):format(r.yield)) or ""
   panel.sub:SetText(yieldText .. (r.isEnchant and "enchant" or ("you can make %d with what you have"):format(res.max)))
+  panel.subShort = r.isEnchant and "enchant" or ("can make %d"):format(res.max)
   panel.count:SetText(res.crafts)
   panel.queueBtn:SetText(("Queue %d"):format(math.max(1, res.crafts)))
   local bankNote = ""

@@ -393,6 +393,7 @@ end
 
 local function create()
   local f = CreateFrame("Frame", "TradewiseGather", UIParent, "BackdropTemplate")
+  if f.SetScale then f:SetScale(math.max(0.5, math.min(1.5, (ns.db.uiScale or 100) / 100))) end
   meter = f
   f:SetSize(W, 100)
   f:SetFrameStrata("MEDIUM")

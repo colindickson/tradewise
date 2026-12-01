@@ -262,7 +262,10 @@ if BOOK then
   ns.CharTable("queue")[8786] = 6
   ns.CharTable("restock")[9001] = 20
 end
-if SCENE == "coach" then
+local COACH = SCENE == "coach" or SCENE == "coachqueue"
+if SCENE == "compact" then ns.db.compact = true end
+if COACH then
+  if SCENE == "coachqueue" then ns.CharTable("queue")[3865] = 4; ns.CharTable("queue")[8786] = 3 end
   -- a stand-in profession window with the coach under it
   ns.CharTable("skill")["Tailoring"] = { level = 128, max = 150 }
   local pf = CreateFrame("Frame", "ProfessionsFrame", UIParent, "BackdropTemplate")
@@ -271,13 +274,13 @@ if SCENE == "coach" then
   local hdr = pf:CreateFontString(nil, "OVERLAY", "GameFontNormal"); hdr:SetPoint("TOPLEFT", 14, -10); hdr:SetText("Tailoring  |cffaaaaaa128 / 150|r")
   local listBg = pf:CreateTexture(nil, "BACKGROUND"); listBg:SetColorTexture(0.1, 0.105, 0.12, 1)
   listBg:SetPoint("TOPLEFT", 6, -34); listBg:SetSize(250, 258)
-  local names = { { "Azure Silk Hood", "ffff00" }, { "Silk Headband", "ffff00" }, { "Green Silk Armor", "40bf40" },
-    { "Lesser Wizard's Robe", "ff8040" }, { "Earthen Vest", "40bf40" }, { "Bolt of Silk Cloth", "ff8040" }, { "Formal White Shirt", "ff8040" } }
+  local names = { { "Azure Silk Hood", "ffff00", 8786 }, { "Silk Headband", "ffff00", 8762 }, { "Green Silk Armor", "40bf40" },
+    { "Lesser Wizard's Robe", "ff8040" }, { "Earthen Vest", "40bf40" }, { "Bolt of Silk Cloth", "ff8040", 3865 }, { "Formal White Shirt", "ff8040" } }
   for i, n in ipairs(names) do
     local b = CreateFrame("Button", nil, pf); b:SetSize(240, 22); b:SetPoint("TOPLEFT", 10, -40 - (i - 1) * 24)
     local t = b:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); t:SetPoint("LEFT", 6, 0); t:SetText("|cff" .. n[2] .. n[1] .. "|r")
     if i == 1 then local sel = b:CreateTexture(nil, "BACKGROUND"); sel:SetColorTexture(1, 0.82, 0, 0.12); sel:SetAllPoints() end
-    b.node = { GetData = function() return { recipeInfo = { name = n[1] } } end }
+    b.node = { GetData = function() return { recipeInfo = { name = n[1], recipeID = n[3] } } end }
   end
   local d = pf:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge"); d:SetPoint("TOPLEFT", 280, -46); d:SetText("|cff1eff00Azure Silk Hood|r")
   local d2 = pf:CreateFontString(nil, "OVERLAY", "GameFontDisable"); d2:SetPoint("TOPLEFT", 280, -76); d2:SetText("(the profession window as usual)")
@@ -289,12 +292,14 @@ if SCENE == "coach" then
   ns.CharTable("skill")["Tailoring"] = { level = 129, max = 150 }
   ns.Guides.Coach.Refresh()
   -- badges for the list, now that the coach knows the profession
-  for _, child in ipairs(pf.children) do if child.node then ns.Guides.BadgeButton(child, child.node) end end
+  for _, child in ipairs(pf.children) do
+    if child.node then ns.Guides.BadgeButton(child, child.node); ns.Tooltip.ProfitButton(child, child.node, true) end
+  end
   UIParent.w, UIParent.h = 700, 420
 end
-if SCENE == "coach" then
+if COACH then
 elseif SCENE == "home" then ns.UI.Toggle() elseif SCENE ~= "gather" and SCENE ~= "gathermini" then ns.UI.ShowRecipe(8786) end
-if SCENE ~= "panel" and SCENE ~= "gather" and SCENE ~= "gathermini" and SCENE ~= "coach" and not BOOK then ns.Chart.Toggle(true) end
+if SCENE ~= "panel" and SCENE ~= "gather" and SCENE ~= "gathermini" and not COACH and SCENE ~= "compact" and not BOOK then ns.Chart.Toggle(true) end
 if SCENE == "line" then ns.db.chartMode = "line"; ns.Chart.Refresh() end
 if SCENE == "candles" or SCENE == "line" then
   -- the Bolt of Silk Cloth tab

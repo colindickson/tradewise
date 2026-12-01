@@ -17,7 +17,7 @@ done
 # The renderer drives the real panel and chart code; a Lua error in any scene fails the run.
 outdir=${RENDER_OUT:-render-out}
 mkdir -p "$outdir"
-for scene in candles margin line empty best queue level home; do
+for scene in candles margin line empty best queue level home compact coach coachqueue; do
   if "$LUA" tests/render.lua "$outdir/$scene.html" "$scene" >/dev/null; then echo "PASS render $scene"
   else echo "FAIL render $scene"; failed=1; fi
 done

@@ -603,6 +603,21 @@ do
   ns.Best.Toggle(false); ns.db.bestMode = nil
   rawget(panel.home.back, "scripts").OnClick(panel.home.back)
   assert(not panel.home.shown and panel.verdictBox.shown, "back to the recipe")
+  -- compact panel
+  do
+    local fullH = panel.height
+    rawget(panel.compactBtn, "scripts").OnClick(panel.compactBtn)
+    assert(ns.db.compact and not panel.verdictBox.shown and not panel.bars[1].label.shown, "compact hides the verdict box and bars")
+    assert(panel.sub.text:find("CRAFT") or panel.sub.text:find("SELL") or panel.sub.text:find("PRICE"), "verdict under the title: " .. panel.sub.text)
+    assert(panel.sub.text:find("can make"), panel.sub.text)
+    assert(panel.foot.text == "", "no notes in compact")
+    io.stderr:write("  compact sub: " .. panel.sub.text .. "\n")
+    rawget(panel.compactBtn, "scripts").OnClick(panel.compactBtn)
+    assert(not ns.db.compact and panel.verdictBox.shown, "and back")
+    ns.Options.Set("uiScale", 120)
+    print("compact panel passed")
+    ns.Options.Set("uiScale", 100)
+  end
   rawget(panel.queueBtn, "scripts").OnClick(panel.queueBtn)
   assert(ns.Queue.Count(ns.UI.state.recipeID) > 0, "panel Queue button queues the crafts shown")
   ns.Queue.Clear()

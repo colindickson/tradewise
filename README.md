@@ -92,6 +92,7 @@ The panel compares three things you can do with the mats for a recipe.
 - **Bars:** selling the mats, crafting and selling, and crafting and disenchanting, side by side.
 - **Reagents:** each reagent shows its icon, a have/need bar (orange when you're short, with how many to buy), a 7-day mini chart, the price each, and its change this week.
 - **Notes:** your sell-through for the item ("You sold 7 of your last 9 listed that ran their course (78%)"), the deposits lost to expiries, how old your bank snapshot is ("bank seen 2h ago"), and a price-trend note when the crafted item is unusually high ("a good time to sell") or low (with the weekday it's usually highest, when there's a real pattern).
+- **Compact panel:** the `-` button beside `?` switches to a compact panel: the verdict and gold difference move into the line under the title, each reagent takes one line, and the bars, mini charts and notes are left out. `+` switches back. The Options page can start it compact, and can make all Tradewise windows bigger or smaller (Window size, 70-130%).
 - **Recipe search:** type in the box at the top to find any recipe you've learned. Recipes you can make now come first, with the gain per craft and how many you can make. Click one, or press Enter for the top result, to open it.
 
 ### Panel controls
@@ -348,6 +349,8 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Show a tab on the profession window | On |
 | | Show minimap button | On |
 | | Show my queue under the profession window | On |
+| | Window size (%), 70-130 | 100 |
+| | Compact panel | Off |
 | Leveling guide | Coach in the profession window | On |
 | | Select the guide's recipe when I open a profession | On |
 | Gathering meter | Track gathering in the background | On |
