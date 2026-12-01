@@ -8,6 +8,7 @@ local defaults = {
   includeBank = false,    -- count bank items as "have"
   tooltips = true,        -- add Tradewise lines to item tooltips
   usedByTooltip = true,   -- "Used by: <professions>" on crafting reagents
+  tooltipFull = false,    -- false: short item tooltips, Shift shows the full details
   bagMarks = true,        -- glow + profession icon on bag reagents your professions use
   staleDays = 2,          -- prices older than this are flagged
   chainDepth = 3,         -- how many crafts deep material tooltips follow chains (1 = no chains)

@@ -232,6 +232,9 @@ local tip = widget(); local lines = {}
 tip.AddLine = function(_, t) table.insert(lines, t) end
 tip.AddDoubleLine = function(_, a, b) table.insert(lines, a .. " | " .. b) end
 GameTooltip = tip
+-- Shift held: the full tooltip (the short one is tested further down)
+local shiftDown = true
+IsShiftKeyDown = function() return shiftDown end
 TooltipDataProcessor.fn(tip, { id = 4306 })
 TooltipDataProcessor.fn(tip, { id = 7048 })
 for _, l in ipairs(lines) do print("  tip:", l) end
@@ -328,6 +331,30 @@ TooltipDataProcessor.fn(tip, { id = 4305 })
 local all = table.concat(lines, "\n")
 io.stderr:write("  trend tip:\n", all, "\n")
 assert(all:find("price trend"), "bolt tooltip should show price trend")
+-- Short tooltip (Shift not held): a few lines and a hint
+do
+  shiftDown = false
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 4306 })
+  local short = table.concat(lines, "\n")
+  io.stderr:write("  short tip:\n", short, "\n")
+  assert(short:find("Tradewise: sell raw"), "short tip names the raw price")
+  assert(short:find("Best: "), "short tip names the best recipe")
+  assert(short:find("Used by:"), "short tip keeps the Used by line")
+  assert(short:find("Hold Shift"), "short tip hints at Shift")
+  assert(not short:find("more recipes") and not short:find("2%. "), "short tip lists one recipe")
+  assert(#lines < 8, "short tip is short: " .. #lines)
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 7048 }) -- crafted hood
+  short = table.concat(lines, "\n")
+  assert(short:find("Crafting adds") or short:find("Crafting loses"), "short tip for a crafted item: " .. short)
+  ns.db.tooltipFull = true
+  lines = {}; tip.__cosItem = nil
+  TooltipDataProcessor.fn(tip, { id = 4306 })
+  assert(table.concat(lines, "\n"):find("best use") and not table.concat(lines, "\n"):find("Hold Shift"), "option shows the full tip")
+  -- later tests check the full lines; Shift stays up so clicks aren't shift-clicks
+  print("short tooltips passed")
+end
 local cs = ns.Trends.CandlesForItem(4305, 21)
 assert(#cs >= 21 and cs[#cs].full, "21 days of candles, today's from the log: " .. #cs)
 -- Best crafts

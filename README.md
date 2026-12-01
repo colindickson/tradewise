@@ -280,6 +280,8 @@ Shows what your gathering earns in gold per hour. Open it with `/tw gather` or c
 
 ## Tooltips and bag markers
 
+Item tooltips are short by default: the sell-raw price, the best recipe for a material and what each unit earns there, what crafting adds for a crafted item, the price trend in a few words, and the Used by line. **Hold Shift** to see the full details below. Linked items (the tooltip that stays open when you click a link) and recipes in the profession window always show the full details, and an option shows them everywhere.
+
 - **Materials** (in your bags, bank, or a recipe's reagent slots): the "sell raw" price, then your known recipes that use it, ranked by how much each unit earns when crafted instead of sold. Recipes you can make right now show "(can make N)"; greyed ones need other mats.
   - **Chains:** Silk Cloth lists "Azure Silk Hood via Bolt of Silk Cloth", valued as if you craft the bolts yourself (up to 3 crafts deep by default), and "can make" counts the raw material plus intermediates you already hold (9 bolts count as 36 Silk Cloth).
   - A `*` means another reagent has no price, so that gain is overstated.
@@ -349,6 +351,7 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Days in the long-term price, 7-90 | 30 |
 | | Also count cloth, meat and elementals from mobs | Off |
 | Tooltips | Add Tradewise lines to item tooltips | On |
+| | Always show the full details (off = short, Shift for more) | Off |
 | | Show which professions use a reagent | On |
 | | Mark reagents for your professions in your bags | On |
 | | Recipes listed for a material, 1-10 | 5 |

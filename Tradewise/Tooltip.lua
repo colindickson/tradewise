@@ -153,7 +153,8 @@ local function professionName(p)
 end
 
 -- "Used by: Leatherworking, Tailoring", with your own professions in green.
-function Tooltip.AddUsedByLine(tooltip, itemID)
+-- noGap: skip the blank line above it (the short tooltip already has one).
+function Tooltip.AddUsedByLine(tooltip, itemID, noGap)
   local list = Tooltip.UsedBy(itemID)
   if not list or #list == 0 then return end
   local mine = ns.CharTable("skill")
@@ -163,8 +164,65 @@ function Tooltip.AddUsedByLine(tooltip, itemID)
     local yours = mine[p.name] or mine[name]
     table.insert(parts, (yours and "|cff40bf40" or "|cffc8c8c8") .. name .. "|r")
   end
-  tooltip:AddLine(" ")
+  if not noGap then tooltip:AddLine(" ") end
   tooltip:AddLine("|cffffd100Used by:|r " .. table.concat(parts, ", "), 1, 1, 1, true)
+end
+
+-- Full details when Shift is held, or always with the "full tooltips" option.
+function Tooltip.WantFull()
+  if ns.db and ns.db.tooltipFull then return true end
+  return IsShiftKeyDown and IsShiftKeyDown() and true or false
+end
+
+-- The short version: a few lines that answer "what do I do with this?".
+-- Returns true when it added anything.
+function Tooltip.AddCompactLines(tooltip, itemID)
+  local added = false
+  local uses, enchants = ns.Recipes.BestUses(itemID)
+  local recipeID = craftedBy(itemID)
+  local res = recipeID and ns.Recipes.Evaluate(recipeID, 1, true)
+  if res and res.recipe and res.recipe.isEnchant then res = nil end
+  if #uses == 0 and enchants == 0 and not res then return false end
+
+  tooltip:AddLine(" ")
+  if #uses > 0 or enchants > 0 then
+    local price = ns.Prices.Get(itemID)
+    local each = price and math.floor(price * (1 - ns.db.cut) + 0.5)
+    tooltip:AddDoubleLine("Tradewise: sell raw", each and (C.FormatMoney(each) .. " each") or "no price",
+      1, 0.82, 0, each and 1 or GREY[1], each and 1 or GREY[2], each and 1 or GREY[3])
+    local best = uses[1]
+    if best then
+      local left = "Best: " .. outputName(best.recipe)
+      if best.canMake and best.canMake > 0 then left = left .. (" (can make %d)"):format(best.canMake) end
+      local right, col = "no price", GREY
+      if best.perUnit then
+        right = signed(math.floor(best.perUnit + 0.5)) .. " each" .. (best.incomplete and " *" or "")
+        col = best.perUnit >= 0 and GREEN or RED
+      end
+      tooltip:AddDoubleLine(left, right, LABEL[1], LABEL[2], LABEL[3], col[1], col[2], col[3])
+    end
+    added = true
+  else
+    tooltip:AddLine("Tradewise", 1, 0.82, 0)
+  end
+  if res and res.diff then
+    if res.certain then
+      local col = res.diff >= 0 and GREEN or RED
+      tooltip:AddDoubleLine(res.diff >= 0 and "Crafting adds" or "Crafting loses",
+        C.FormatMoney(math.abs(res.diff)) .. " each", LABEL[1], LABEL[2], LABEL[3], col[1], col[2], col[3])
+    else
+      tooltip:AddDoubleLine("Crafting adds", "at most " .. signed(res.diff), LABEL[1], LABEL[2], LABEL[3], 1, 0.64, 0.23)
+    end
+    added = true
+  end
+  if ns.db.trendTooltips and ns.Trends and ns.Trends.ForItem and ns.Trends.Short then
+    local ok, a = pcall(ns.Trends.ForItem, itemID)
+    if ok then
+      local text, col = ns.Trends.Short(a, ns.Recipes.UsingReagent(itemID) and true or false)
+      if text then tooltip:AddLine(text, col[1], col[2], col[3], true); added = true end
+    end
+  end
+  return added
 end
 
 local function onItemTooltip(tooltip, data)
@@ -173,6 +231,16 @@ local function onItemTooltip(tooltip, data)
   local itemID = data and data.id
   if not itemID or tooltip.__cosItem == itemID then return end
   tooltip.__cosItem = itemID
+  -- ItemRefTooltip (a clicked link) stays open, so it always gets the full details.
+  if tooltip == GameTooltip and not Tooltip.WantFull() then
+    local any = Tooltip.AddCompactLines(tooltip, itemID)
+    if ns.db.usedByTooltip ~= false then
+      local list = Tooltip.UsedBy(itemID)
+      if list and #list > 0 then Tooltip.AddUsedByLine(tooltip, itemID, any); any = true end
+    end
+    if any then tooltip:AddLine("Hold Shift for the full Tradewise details", GREY[1], GREY[2], GREY[3]) end
+    return
+  end
   if ns.db.usedByTooltip ~= false then Tooltip.AddUsedByLine(tooltip, itemID) end
   Tooltip.AddMaterialLines(tooltip, itemID)
   local recipeID = craftedBy(itemID)
@@ -194,6 +262,17 @@ end
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
   TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, onItemTooltip)
 end
+-- Pressing or releasing Shift over an item redraws its tooltip with the other version.
+local shiftWatch = CreateFrame("Frame")
+ns.SafeRegister(shiftWatch, "MODIFIER_STATE_CHANGED")
+shiftWatch:SetScript("OnEvent", function(_, _, key)
+  if key ~= "LSHIFT" and key ~= "RSHIFT" then return end
+  if not (ns.db and ns.db.tooltips) or ns.db.tooltipFull then return end
+  if GameTooltip and GameTooltip.__cosItem and GameTooltip.IsShown and GameTooltip:IsShown() and GameTooltip.RefreshData then
+    GameTooltip.__cosItem = nil
+    GameTooltip:RefreshData()
+  end
+end)
 -- Forget the item when a tooltip is cleared, so lines are added once per showing.
 for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
   if tip and tip.HookScript then
