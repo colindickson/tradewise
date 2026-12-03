@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Tradewise
 ## Notes: Your crafting advisor: craft-it-or-sell-the-mats verdicts, best crafts, a craft queue, leveling costs, a gathering gold-per-hour meter, sales and price charts, from Auctionator prices and your bags.
-## Version: 0.21.0
+## Version: 0.21.1
 ## Author: Colin
 ## OptionalDeps: Auctionator
 ## SavedVariables: TradewiseDB

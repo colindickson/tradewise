@@ -9,6 +9,11 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-03
+
+### Changed
+- Patch release of 0.21.0 with no changes to the addon.
+
 ## [0.21.0] - 2026-12-01
 
 ### Added
@@ -150,7 +155,8 @@ GitHub release notes.
 
 Versions before 0.16.0 were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.0...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.1...HEAD
+[0.21.1]: https://github.com/colindickson/tradewise/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/colindickson/tradewise/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/colindickson/tradewise/compare/v0.20.0...v0.20.1
 [0.20.0]: https://github.com/colindickson/tradewise/compare/v0.18.0...v0.20.0
