@@ -9,6 +9,14 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.21.2] - 2026-12-03
+
+### Fixed
+- **Tradewise tab on the profession window with ElvUI:** the tab sometimes didn't show.
+  ElvUI moves the window's own side tabs into its column after the window opens, and one
+  of them could land on top of the Tradewise tab. The tab now moves out of their way
+  whenever the side tabs are laid out again, and sits above them.
+
 ## [0.21.1] - 2026-12-03
 
 ### Changed
@@ -155,7 +163,8 @@ GitHub release notes.
 
 Versions before 0.16.0 were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.1...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.2...HEAD
+[0.21.2]: https://github.com/colindickson/tradewise/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/colindickson/tradewise/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/colindickson/tradewise/compare/v0.20.1...v0.21.0
 [0.20.1]: https://github.com/colindickson/tradewise/compare/v0.20.0...v0.20.1

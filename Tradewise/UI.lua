@@ -910,12 +910,38 @@ end
 -- A tab on the profession window's right edge that shows or hides the panel,
 -- under any side tabs already there (from the game or other addons).
 ---------------------------------------------------------------------------
+-- Place the tab again once the window's own side tabs have settled: the game lays them
+-- out when the window shows and again when it refreshes them, and ElvUI then moves them
+-- into its own column, sometimes after the window is already open. Placed before that,
+-- our tab ended up under one of them, so it only showed some of the time.
+local profHooked
+local function profTabLater()
+  if C_Timer and C_Timer.After then
+    C_Timer.After(0, function()
+      UI.ProfTab()
+      if panel and panel:IsShown() and UI.ProfDocked() and not ns.db.profOffset then UI.Place() end
+    end)
+  else
+    UI.ProfTab()
+  end
+end
+function UI.HookProfWindow()
+  local pf = ProfessionsFrame
+  if profHooked or not pf then return end
+  profHooked = true
+  if pf.HookScript then pf:HookScript("OnShow", profTabLater) end
+  if type(pf.RefreshRightTabs) == "function" and hooksecurefunc then
+    hooksecurefunc(pf, "RefreshRightTabs", profTabLater)
+  end
+end
+
 function UI.ProfTab()
   local pf = ProfessionsFrame
   if not (pf and pf.GetRight and pf.GetChildren) or ns.db.profTab == false then
     if UI.profTab then UI.profTab:Hide() end
     return
   end
+  UI.HookProfWindow()
   local b = UI.profTab
   if not b then
     b = CreateFrame("CheckButton", "TradewiseProfTab", pf)
@@ -970,6 +996,9 @@ function UI.ProfTab()
     if not moved then break end
   end
   if bottom and top + y - 32 < bottom then y = -48 end -- never hang below the window
+  -- above the window's own side tabs, so it can't end up hidden behind one
+  local level = pf.GetFrameLevel and pf:GetFrameLevel()
+  if level then b:SetFrameLevel(level + 10) end
   b:ClearAllPoints()
   b:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, y)
   b:SetChecked(panel and panel:IsShown() or false)
@@ -1369,6 +1398,7 @@ ns.On("RECIPES_UPDATED", function() UI.Refresh() end)
 
 -- Follow the recipe selected in the profession window.
 ns.On("READY", function()
+  UI.HookProfWindow() -- in case the profession UI was already loaded
   if EventRegistry and EventRegistry.RegisterCallback then
     EventRegistry:RegisterCallback("ProfessionsRecipeListMixin.Event.OnRecipeSelected", function(_, recipeInfo)
       if recipeInfo and recipeInfo.recipeID then UI.FollowRecipe(recipeInfo.recipeID) end
@@ -1378,16 +1408,18 @@ end)
 
 local f = CreateFrame("Frame")
 ns.SafeRegister(f, "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE")
-ns.SafeRegister(f, "ITEM_DATA_LOAD_RESULT")
-f:SetScript("OnEvent", function(_, event)
-  if event == "TRADE_SKILL_CLOSE" then
+ns.SafeRegister(f, "ITEM_DATA_LOAD_RESULT", "ADDON_LOADED")
+f:SetScript("OnEvent", function(_, event, name)
+  if event == "ADDON_LOADED" then
+    if name == "Blizzard_Professions" then UI.HookProfWindow() end
+  elseif event == "TRADE_SKILL_CLOSE" then
     hostClosed("ah")
   elseif event == "TRADE_SKILL_SHOW" then
     -- the selected recipe usually follows a moment later and fills the panel
     if not panel then create() end
     -- side tabs (the game's and other addons') can appear a moment after the window
     UI.ProfTab()
-    if C_Timer and C_Timer.After then C_Timer.After(0.3, UI.ProfTab) end
+    if C_Timer and C_Timer.After then C_Timer.After(0.3, UI.ProfTab); C_Timer.After(1, UI.ProfTab) end
     if not panel:IsShown() and UI.AutoOpen("prof") then open() end
   else
     UI.Refresh()
