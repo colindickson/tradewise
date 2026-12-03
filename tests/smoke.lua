@@ -13,6 +13,8 @@ local function widget()
     if k == "HasFocus" then return function() return false end end
     if k == "GetPoint" then return function(self) return self.points[1] and unpack(self.points[1]) end end
     if k == "SetPoint" then return function(self, ...) table.insert(self.points, { ... }) end end
+    if k == "SetFrameLevel" then return function(self, v) rawset(self, "level", v) end end
+    if k == "GetFrameLevel" then return function(self) return rawget(self, "level") end end
     if k == "ClearAllPoints" then return function(self) self.points = {} end end
     if k == "SetScript" then return function(self, ev, fn) local s = rawget(self, "scripts") or {}; rawset(self, "scripts", s); s[ev] = fn end end
     if k == "RegisterEvent" then return function(self, ev)
@@ -823,11 +825,20 @@ do
   local side = widget(); side.shown = true
   side.GetRight = function() return 735 end; side.GetLeft = function() return 703 end; side.GetBottom = function() return 480 end; side.GetTop = function() return 552 end; side.GetEffectiveScale = function() return 1 end
   pf.GetChildren = function() return side end
+  pf.GetFrameLevel = function() return 5 end
+  local relaid = 0
+  pf.RefreshRightTabs = function() relaid = relaid + 1 end
   ProfessionsFrame = pf
   ns.db.showAtProf = false
+  -- ElvUI moves the side tabs after the window has opened: the tab moves out of their way
+  side.shown = false
   fire("TRADE_SKILL_SHOW")
   local b = _G.TradewiseProfTab
+  side.shown = true
+  pf:RefreshRightTabs()
+  assert(relaid == 1, "the window's own RefreshRightTabs still runs")
   assert(b and b:IsShown(), "profession tab should show")
+  assert(b:GetFrameLevel() == 15, "tab sits above the window's side tabs")
   local pt = b.points[1]
   assert(pt[2] == pf and pt[4] == 3 and pt[5] == 480 - 600 - 17, "tab should sit under the side tab, got " .. tostring(pt[4]) .. "," .. tostring(pt[5]))
   -- another addon's tab that moved under ours doesn't push ours down (they used to
