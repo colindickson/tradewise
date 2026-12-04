@@ -9,6 +9,23 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-04
+
+### Changed
+- **One window:** the panel, the price chart and Best crafts are now one Tradewise window
+  instead of three that opened beside each other.
+  - **Best crafts is the window's left half.** It folds away with **Hide list** and comes
+    back with **<< Best crafts** (or `/tw best`, or shift-click on the minimap button).
+    Clicking a recipe there shows it in the panel right beside it.
+  - **Folded or not, by place:** beside the profession window the list starts folded, so
+    the window is the size of the panel, as before. At the auction house and on its own it
+    starts unfolded, and at the auction house it opens on your queue when you have
+    something to shop for. Your choice is remembered for each of the three.
+  - **The chart shows in the panel's place:** **Chart >>** swaps the verdict for the price
+    chart and **<< Verdict** goes back. The list stays beside it.
+  - The window stays on screen as a whole, moving over the profession window or auction
+    house if there isn't room beside them. Dragging the list or the chart moves the window.
+
 ## [0.21.2] - 2026-12-03
 
 ### Fixed

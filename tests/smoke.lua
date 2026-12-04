@@ -378,8 +378,18 @@ do
   -- the Best crafts window
   ns.UI.panel.GetLeft = function() return 900 end
   ns.UI.panel.GetEffectiveScale = function() return 1 end
+  ns.UI.panel.SetHeight = function(self, h) rawset(self, "h", h) end
+  ns.UI.panel.GetHeight = function(self) return rawget(self, "h") end
+  ns.Best.Toggle(false)
   rawget(ns.UI.panel.bestBtn, "scripts").OnClick(ns.UI.panel.bestBtn)
-  assert(ns.Best.IsShown() and TradewiseBest.side == "left", "best window opens on the left when there's room")
+  assert(ns.Best.IsShown(), "Best crafts button unfolds the list")
+  do -- the list is the window's left half: flush with the panel, the same height
+    local p1 = TradewiseBest.points[1]
+    assert(p1[1] == "TOPRIGHT" and p1[2] == ns.UI.panel and p1[3] == "TOPLEFT", "list sits on the panel's left")
+    assert(ns.UI.panel:GetHeight() >= ns.Best.MinHeight(), "window is tall enough for the list")
+    assert(ns.UI.panel.bestBtn:GetText() == "Hide list", "button says how to fold it: " .. tostring(ns.UI.panel.bestBtn:GetText()))
+    assert(ns.db.listOpen[ns.UI.Context()] == true, "unfolding is remembered for where the window is")
+  end
   local rows = ns.Best.Rows()
   assert(rows[1].recipeID == 8786, "hood should top the bags list")
   for i = 2, #rows do
@@ -421,18 +431,22 @@ do
   assert(#ns.Best.Rows() == 0 and TradewiseBest.empty.text:find("Clear the search box", 1, true), "no match says how to get back")
   ns.Best.SetFilter("")
   assert(#ns.Best.Rows() >= 3, "clearing the search shows everything again")
-  -- no room on the left: it takes the chart's place, and the chart closes
+  -- the chart lies over the panel, with the list still beside it
+  ns.Chart.Toggle(true)
+  assert(ns.Best.IsShown() and ns.Chart.IsShown(), "list and chart show together in one window")
+  local cp = TradewiseChart.points[1]
+  assert(cp[1] == "TOPLEFT" and cp[2] == ns.UI.panel and cp[3] == "TOPLEFT", "chart lies over the panel")
+  assert(ns.UI.panel:GetHeight() >= ns.Chart.Height(), "window is tall enough for the chart")
+  rawget(TradewiseChart.back, "scripts").OnClick(TradewiseChart.back)
+  assert(not ns.Chart.IsShown() and ns.Best.IsShown(), "<< Verdict goes back to the panel")
   ns.Best.Toggle(false)
-  ns.Chart.Toggle(true)
-  ns.UI.panel.GetLeft = function() return 100 end
-  ns.Best.Toggle(true)
-  assert(TradewiseBest.side == "right" and not ns.Chart.IsShown(), "best should replace the chart on the right")
-  ns.Chart.Toggle(true)
-  assert(not ns.Best.IsShown(), "opening the chart closes the best window on the right")
-  ns.Chart.Toggle(false)
+  assert(ns.db.listOpen[ns.UI.Context()] == false and ns.UI.panel.bestBtn:GetText():find("Best crafts", 1, true), "folding is remembered")
+  ns.UI.ApplyListState(true)
+  assert(not ns.Best.IsShown(), "a folded list stays folded when the window opens there again")
   SlashCmdList.TRADEWISE("best"); assert(ns.Best.IsShown(), "/tw best opens the window")
   ns.Best.Toggle(false)
   ns.UI.panel.GetLeft, ns.UI.panel.GetEffectiveScale = nil, nil
+  ns.UI.panel.SetHeight, ns.UI.panel.GetHeight = nil, nil
 end
 -- Sales log: postings, sale and expiry mails, deposits
 do
@@ -745,6 +759,7 @@ do
   ns.db.showAtProf = true
   fire("TRADE_SKILL_SHOW")
   assert(panel:IsShown(), "panel should open with the profession window")
+  assert(not ns.Best.IsShown(), "beside the profession window the list starts folded")
   profOpen = false; fire("TRADE_SKILL_CLOSE")
   assert(not panel:IsShown(), "panel should close with the profession window")
   assert(ns.db.showAtProf == true, "closing with the window must not turn auto-open off")
@@ -771,10 +786,12 @@ do
   AuctionHouseFrame:Hide(); ns.Fire("AUCTION_HOUSE_CHANGED")
   AuctionHouseFrame:Show(); ns.Fire("AUCTION_HOUSE_CHANGED")
   assert(panel:IsShown(), "AH: option turns it back on")
+  assert(UI.Context() == "ah" and ns.Best.IsShown(), "at the auction house the list starts unfolded")
   -- both open: closing the AH keeps it open for the profession window
   profOpen = true
   AuctionHouseFrame:Hide(); ns.Fire("AUCTION_HOUSE_CHANGED")
   assert(panel:IsShown(), "still open for the profession window")
+  assert(UI.Context() == "prof" and not ns.Best.IsShown(), "back beside the profession window, the list folds again")
   profOpen = false; fire("TRADE_SKILL_CLOSE")
   assert(not panel:IsShown(), "closed with the last window")
   ProfessionsFrame = nil

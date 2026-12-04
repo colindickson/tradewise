@@ -12,7 +12,7 @@ The slash command is `/tw`.
 - [Opening Tradewise](#opening-tradewise)
 - [The panel: craft it or sell the mats?](#the-panel-craft-it-or-sell-the-mats)
 - [Price chart](#price-chart)
-- [Best crafts window](#best-crafts-window)
+- [Best crafts list](#best-crafts-list)
 - [Craft queue and restock](#craft-queue-and-restock)
 - [Leveling planner, guides and coach](#leveling-planner-guides-and-coach)
 - [Will it sell? Sales tracking](#will-it-sell-sales-tracking)
@@ -76,13 +76,17 @@ Opening Tradewise with no recipe picked (or clicking **?** in the panel's corner
 
 ## Opening Tradewise
 
-- **With your windows:** the panel (and the chart and Best crafts windows, if you had them open) opens with the profession window and the auction house, and closes when they close. If you close the panel yourself while one of them is open, it stops opening with that window. Open it again with the minimap button or `/tw` and it comes back next time. Both are checkboxes in [Options](#options) (Windows).
+Tradewise is one window. Its right half is the panel (a recipe's verdict, or its price chart), and its left half is the [Best crafts list](#best-crafts-list), which folds away when you don't need it.
+
+- **With your windows:** the window opens with the profession window and the auction house, and closes when they close. If you close the panel yourself while one of them is open, it stops opening with that window. Open it again with the minimap button or `/tw` and it comes back next time. Both are checkboxes in [Options](#options) (Windows).
 - **Profession window tab:** a silk-icon tab on the right edge of the profession window, under any side tabs already there (such as other addons'), shows or hides the panel. It lights up while the panel is open.
 - **Minimap button:** left-click shows or hides the panel, shift-click opens Best crafts, ctrl-click opens the gathering meter, right-click opens the options. Drag it around the minimap edge. `/tw minimap` or the options hide it.
 - **Addon menu by the minimap** (the addon compartment): the same clicks as the minimap button.
 - **Slash commands:** `/tw` and friends, see [Slash commands](#slash-commands).
 
-**Placement:** the panel opens beside the profession window, clear of its side tabs, or docks beside the auction house while that's open (reopening on your last recipe). Drag it somewhere else beside the profession window and it opens there from then on. `/tw resetpos` puts it back.
+**Placement:** the window opens beside the profession window, clear of its side tabs, or docks beside the auction house while that's open (reopening on your last recipe). Drag it somewhere else beside the profession window and it opens there from then on. `/tw resetpos` puts it back. It always stays on screen: if it's too wide for the space beside the profession window or auction house, it moves over them.
+
+**The list half:** beside the profession window it starts folded, since that window already lists your recipes, so the window is just the panel. At the auction house and on its own it starts unfolded, and at the auction house it opens on your queue when there's something to shop for. Fold or unfold it with **Hide list** / **<< Best crafts** and Tradewise remembers your choice for each of the three places.
 
 ## The panel: craft it or sell the mats?
 
@@ -102,11 +106,11 @@ The panel compares three things you can do with the mats for a recipe.
 | `-` / `+` | How many crafts to compare. Defaults to the most your bags allow. Going past that plans extra crafts, and missing mats show as "buy N". |
 | **Capital 5% \| Goblin 15%** | The auction house cut. Both choices show; the lit one is in use. |
 | **Bags \| Bags + Bank** | What counts as "have". |
-| **Best crafts** | Opens the [Best crafts window](#best-crafts-window). |
+| **<< Best crafts** / **Hide list** | Unfolds or folds the window's [Best crafts list](#best-crafts-list) half. |
 | **Queue N** (gold) | Adds the N crafts shown to the [craft queue](#craft-queue-and-restock). |
 | **Shopping list** | Puts the mats you're missing for the crafts shown into an Auctionator shopping list called "Tradewise", with quantities. |
 | **Check prices** | With the auction house open, runs an exact Auctionator search for just this recipe's reagents and product, so you don't need a full scan. |
-| **Chart >>** | Slides out the [price chart](#price-chart). |
+| **Chart >>** | Shows the [price chart](#price-chart) in place of the verdict. |
 | A price | Click it, type your own (`1.5`, `30s`, `1g 20s`) and press Enter. Clear it and press Enter to go back to Auctionator. `/tw clear` forgets every typed price. |
 
 **Bank:** Tradewise saves your bank's contents each time you open the bank, so banked mats count from anywhere. Bank counting is on by default. The account-wide bank isn't included.
@@ -117,7 +121,7 @@ The panel compares three things you can do with the mats for a recipe.
 
 ## Price chart
 
-**Chart >>** slides out a chart window beside the panel. It reopens with the panel if you left it open.
+**Chart >>** shows the price chart in the panel's place (it's a little wider than the panel, so the window grows to the right). **<< Verdict** goes back. The window opens on the chart if you left it there.
 
 - **Tabs:** the crafted item, each reagent with an auction price, and **Margin**, where the chart opens for each recipe.
 - **Margin tab:** today's profit per craft in large type, how many days crafting paid off, and the average. Below it, one bar per day (green profit, red loss) around a zero line with a 7-day average. **What moved the margin** shows a small chart for the crafted item and each reagent, with its change and whether it helped or hurt. **Best day to sell** ranks the weekdays. The headline also says "steady" or "risky" when the daily margin swings by more than it earns on average.
@@ -126,11 +130,9 @@ The panel compares three things you can do with the mats for a recipe.
 - Hover any day to read its prices above the chart.
 - Candles need each day's opening and closing price, which only Tradewise's own log has (it saves every scan since v0.7). Days known only from Auctionator, which saves each day's low and high, show as grey low-to-high bars.
 
-When the Best crafts window is docked on the panel's right, opening the chart closes it.
+## Best crafts list
 
-## Best crafts window
-
-Open it with the **Best crafts** button beside the search box, `/tw best`, or shift-click on the minimap button. It lists every recipe this character knows, in four views. A line under the title says what the current view shows.
+The window's left half. Unfold it with the **<< Best crafts** button beside the search box, `/tw best`, or shift-click on the minimap button. It lists every recipe this character knows, in four views. A line under the title says what the current view shows.
 
 Common controls:
 
@@ -142,7 +144,7 @@ Common controls:
 - A grey dash is an empty cell, such as a sale rate with no sales or scans yet. Hover the row for why.
 - Enchants aren't in the money views, since their value is the tip.
 - Click a recipe to open it in the panel. Hover a row for the details behind its numbers. Scroll with the mouse wheel.
-- The window opens on the panel's left when there's room. When the panel is docked beside the profession window or auction house, it opens on the right in place of the chart.
+- Clicking a recipe shows it in the panel beside the list, so you can go down the list and read each verdict. Drag the list's header to move the whole window.
 
 ### From my bags
 

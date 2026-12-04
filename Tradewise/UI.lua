@@ -381,6 +381,7 @@ local function create()
   panel:SetBackdropColor(0.095, 0.074, 0.05, 0.97)
   panel:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
   panel:SetMovable(true)
+  if panel.SetClampedToScreen then panel:SetClampedToScreen(true) end
   panel:EnableMouse(true)
   panel:RegisterForDrag("LeftButton")
   panel:SetScript("OnDragStart", function(self)
@@ -393,7 +394,7 @@ local function create()
       -- moved while beside the profession window: remember where, relative to it, and stay docked
       local pf = ProfessionsFrame
       local k = pf:GetEffectiveScale() / self:GetEffectiveScale()
-      ns.db.profOffset = { x = self:GetLeft() - pf:GetRight() * k, y = self:GetTop() - pf:GetTop() * k }
+      ns.db.profOffset = { x = self:GetLeft() - pf:GetRight() * k - UI.ListOffset(), y = self:GetTop() - pf:GetTop() * k }
       self.undocked = false
       UI.Place()
       return
@@ -485,10 +486,10 @@ local function create()
     drop.buttons[i] = b
   end
 
-  panel.bestBtn = flatButton(panel, "Best crafts", 86, function() if ns.Best then ns.Best.Toggle() end end, 22)
+  panel.bestBtn = flatButton(panel, "<<  Best crafts", 86, function() if ns.Best then ns.Best.Toggle() end end, 22)
   panel.bestBtn:SetPoint("TOPRIGHT", -14, -71)
-  hint(panel.bestBtn, "Best crafts right now",
-    "Opens a table of every recipe this character knows, ranked by what it earns: with the mats you have, or if you buy the mats. Click a recipe to open it.")
+  hint(panel.bestBtn, "Best crafts list",
+    "Unfolds the window's left half: every recipe this character knows, ranked by what it earns, plus your queue and leveling. Click a recipe there to open it here. Click again to fold it away; the window remembers this beside the profession window, at the auction house and on its own.")
 
   local function fill()
     local results = ns.Recipes.Search(search:GetText())
@@ -644,7 +645,7 @@ local function create()
   end, 22, "primary")
   panel.queueBtn:SetPoint("RIGHT", panel.chartBtn, "LEFT", -6, 0)
   hint(panel.queueBtn, "Add to the craft queue", "Queues the number of crafts shown above. Best crafts > Queue gives one shopping list for everything queued and crafts it step by step.")
-  hint(panel.chartBtn, "Price chart", "Opens the price history of this item and its reagents beside the panel.")
+  hint(panel.chartBtn, "Price chart", "Shows the price history of this item and its reagents in place of the verdict. \"<< Verdict\" comes back.")
 
   -- help: hover for a quick guide, click for the start page
   local help = CreateFrame("Button", nil, panel)
@@ -1014,20 +1015,53 @@ function UI.ProfDocked()
   return pf and pf:IsShown() and not panel.undocked and true or false
 end
 
+---------------------------------------------------------------------------
+-- One window: the panel is its right half (and its anchor), the Best crafts list
+-- its left half when unfolded, and the chart lies over the panel when it's showing.
+---------------------------------------------------------------------------
+-- How far the list sticks out past the panel's left edge (0 when folded).
+function UI.ListOffset()
+  if not (ns.Best and ns.Best.IsShown()) then return 0 end
+  return ns.Best.WIDTH - ns.Best.Overlap()
+end
+
+-- The panel's own content height; the window is at least as tall as whichever
+-- half needs more room, so both halves end together.
+local contentH = 480
+local placedList
+function UI.SetContentHeight(h) contentH = h; UI.Layout() end
+function UI.Layout()
+  if not panel then return end
+  local list = ns.Best and ns.Best.IsShown() or false
+  local chart = ns.Chart and ns.Chart.IsShown() or false
+  local h = contentH
+  if list then h = math.max(h, ns.Best.MinHeight()) end
+  if chart then h = math.max(h, ns.Chart.Height()) end
+  panel:SetHeight(h)
+  -- keep the whole window on screen, not just the panel
+  if panel.SetClampRectInsets then
+    panel:SetClampRectInsets(-UI.ListOffset(), chart and (ns.Chart.WIDTH - W) or 0, 0, 0)
+  end
+  if panel.bestBtn then panel.bestBtn:SetText(list and "Hide list" or "<<  Best crafts") end
+  -- docked beside a window, the list unfolds to the right of it, so move over
+  if placedList ~= list then placedList = list; if UI.Place then UI.Place() end end
+end
+
 local function place()
   local pf = ProfessionsFrame
+  local listX = UI.ListOffset()
   if pf and pf:IsShown() and not panel.undocked then
     panel:ClearAllPoints()
     local o = ns.db.profOffset
     if o then
-      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", o.x, o.y)
+      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", o.x + listX, o.y)
     else
-      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", 4 + math.ceil(UI.ProfOverhang()), 0)
+      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", 4 + math.ceil(UI.ProfOverhang()) + listX, 0)
     end
   elseif ns.Bridge and ns.Bridge.IsAuctionHouseOpen() and not panel.undocked then
     local ah = AuctionHouseFrame or AuctionFrame
     panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT", ah, "TOPRIGHT", 4, 0)
+    panel:SetPoint("TOPLEFT", ah, "TOPRIGHT", 4 + listX, 0)
   elseif ns.db.point and not panel:GetPoint() then
     local p = ns.db.point
     panel:SetPoint(p[1], UIParent, p[2], p[3], p[4])
@@ -1095,12 +1129,12 @@ local function compactLook(home)
 end
 
 local function layout(nRows)
-  if nRows < 0 then panel:SetHeight(HOME_H); return end
+  if nRows < 0 then UI.SetContentHeight(HOME_H); return end
   local y = -ROWS_TOP - nRows * ROW_H - 6
   panel.foot:ClearAllPoints()
   panel.foot:SetPoint("TOPLEFT", 16, y)
   local notes = panel.foot:GetText()
-  panel:SetHeight(-y + ((notes and notes ~= "") and 38 or 6) + 46)
+  UI.SetContentHeight(-y + ((notes and notes ~= "") and 38 or 6) + 46)
 end
 
 -- Window scale (Options): the panel, and Best crafts and the chart with it, and the meter.
@@ -1333,13 +1367,50 @@ function UI.RememberOpen(on)
   end
 end
 
--- Show, plus the chart and Best crafts windows if they were open last time.
+-- Where the window is: beside the profession window, at the auction house, or on its own.
+-- The list half is folded or unfolded for each separately (beside the profession window
+-- it starts folded: that window is a recipe list already).
+local function context()
+  if UI.ProfDocked() then return "prof" end
+  if not panel.undocked and hostOpen("ah") then return "ah" end
+  return "free"
+end
+UI.Context = context
+
+function UI.ListOpenFor(ctx)
+  local v = ns.db.listOpen and ns.db.listOpen[ctx]
+  if v == nil then return ctx ~= "prof" end
+  return v
+end
+
+function UI.SetListOpen(on)
+  ns.db.listOpen = ns.db.listOpen or {}
+  ns.db.listOpen[context()] = on and true or false
+end
+
+-- Fold or unfold the list for where the window is now, when that changed (or `force`).
+-- At the auction house it opens on your queue, if there's one to shop for.
+local listCtx
+function UI.ApplyListState(force)
+  if not (panel and ns.Best) then return end
+  local ctx = context()
+  if ctx == listCtx and not force then return end
+  listCtx = ctx
+  local on = UI.ListOpenFor(ctx)
+  if on and ctx == "ah" and ns.Queue and ns.Queue.Plan then
+    local ok, steps = pcall(ns.Queue.Plan)
+    if ok and steps and #steps > 0 then ns.Best.SetMode("queue") end
+  end
+  ns.Best.Toggle(on, false)
+end
+
+-- Show, with the list folded or not for where it is, and the chart if it was showing.
 local function open()
   place()
   panel:Show()
   UI.SyncProfTab()
   if ns.Chart then ns.Chart.PanelShown() end
-  if ns.Best and ns.db.bestShown and not ns.Best.IsShown() then ns.Best.Toggle(true) end
+  UI.ApplyListState(true)
   UI.Refresh()
 end
 
@@ -1388,10 +1459,10 @@ ns.On("REFRESH", function() UI.Refresh() end)
 ns.On("AUCTION_HOUSE_CHANGED", function()
   if not panel then create() end
   if hostOpen("ah") then
-    if panel:IsShown() then place() elseif UI.AutoOpen("ah") then open() end
+    if panel:IsShown() then place(); UI.ApplyListState() elseif UI.AutoOpen("ah") then open() end
   else
     hostClosed("prof")
-    if panel:IsShown() then place() end
+    if panel:IsShown() then place(); UI.ApplyListState() end
   end
 end)
 ns.On("RECIPES_UPDATED", function() UI.Refresh() end)
@@ -1414,13 +1485,17 @@ f:SetScript("OnEvent", function(_, event, name)
     if name == "Blizzard_Professions" then UI.HookProfWindow() end
   elseif event == "TRADE_SKILL_CLOSE" then
     hostClosed("ah")
+    -- a frame later, once the profession window is really gone
+    local function after() if panel and panel:IsShown() then place(); UI.ApplyListState() end end
+    if C_Timer and C_Timer.After then C_Timer.After(0, after) else after() end
   elseif event == "TRADE_SKILL_SHOW" then
     -- the selected recipe usually follows a moment later and fills the panel
     if not panel then create() end
     -- side tabs (the game's and other addons') can appear a moment after the window
     UI.ProfTab()
     if C_Timer and C_Timer.After then C_Timer.After(0.3, UI.ProfTab); C_Timer.After(1, UI.ProfTab) end
-    if not panel:IsShown() and UI.AutoOpen("prof") then open() end
+    if not panel:IsShown() and UI.AutoOpen("prof") then open()
+    elseif panel:IsShown() then UI.ApplyListState(); place() end
   else
     UI.Refresh()
   end

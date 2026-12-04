@@ -4,7 +4,8 @@
 --   Buy & craft   profit per craft when you buy the mats at today's prices
 --   Queue         your craft queue and restock targets, with one shopping list
 --   Leveling      the cheapest recipes per skill point
--- Opens on the panel's left when there's room, otherwise in the chart's place.
+-- The left half of the Tradewise window: it folds away beside the profession window,
+-- which is a recipe list already, and unfolds at the auction house and on its own.
 local _, ns = ...
 local Best = {}
 ns.Best = Best
@@ -12,7 +13,7 @@ ns.Best = Best
 local UI = ns.UI
 local C = ns.Calc
 local WIDTH, ROW_H, NROWS = 892, 28, 12
-local TOP = 120                          -- first row, from the window's top
+local TOP = 132                          -- first row, from the window's top
 local HEIGHT = TOP + NROWS * ROW_H + 48
 local ROAD_H = 4 * ROW_H                 -- the Skill Road (Leveling view) takes four rows' space
 local ROAD_L, ROAD_R = 34, WIDTH - 40    -- its track, from the window's left
@@ -387,7 +388,7 @@ local function roadX(skill) return (skill - 1) / 299 * (ROAD_R - ROAD_L) end
 local function createRoad()
   local road = CreateFrame("Frame", nil, win)
   win.road = road
-  road:SetPoint("TOPLEFT", 0, -86)
+  road:SetPoint("TOPLEFT", 0, -98)
   road:SetSize(WIDTH, ROAD_H)
   local track = CreateFrame("Frame", nil, road)
   track:SetPoint("TOPLEFT", ROAD_L, -20)
@@ -700,7 +701,7 @@ local function create()
   win:SetSize(WIDTH, HEIGHT)
   win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-  win:SetBackdropColor(0.085, 0.066, 0.045, 0.97)
+  win:SetBackdropColor(0.095, 0.074, 0.05, 0.97) -- the panel's colour: one window
   win:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
   win:EnableMouse(true)
   win:EnableMouseWheel(true)
@@ -711,20 +712,20 @@ local function create()
   win:Hide()
 
   local band = UI.Tex(win, "BACKGROUND", 0.2, 0.155, 0.1, 1)
-  band:SetPoint("TOPLEFT", 3, -3); band:SetPoint("TOPRIGHT", -3, -3); band:SetHeight(50)
+  band:SetPoint("TOPLEFT", 3, -3); band:SetPoint("TOPRIGHT", -3, -3); band:SetHeight(62)
   UI.Gradient(band, { 0.23, 0.18, 0.11, 1 }, { 0.15, 0.115, 0.075, 1 })
   local bandLine = UI.Tex(win, "BORDER", 0.35, 0.27, 0.16, 1)
-  bandLine:SetPoint("TOPLEFT", 3, -53); bandLine:SetPoint("TOPRIGHT", -3, -53); bandLine:SetHeight(1)
+  bandLine:SetPoint("TOPLEFT", 3, -65); bandLine:SetPoint("TOPRIGHT", -3, -65); bandLine:SetHeight(1)
   UI.SkinFrame(win, band)
   if UI.Theme().flat then bandLine:SetColorTexture(0, 0, 0, 1) end
 
   win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
-  win.title:SetPoint("TOPLEFT", 16, -10)
+  win.title:SetPoint("TOPLEFT", 16, -14)
   win.title:SetText("Best crafts")
   -- The line under the title gets the window's whole width, below the view tabs: the
   -- leveling guide's line is long, and at 520 px beside the tabs it was cut off.
   win.sub = UI.Text(win, "GameFontDisableSmall", "LEFT", WIDTH - 32)
-  win.sub:SetPoint("TOPLEFT", 16, -36)
+  win.sub:SetPoint("TOPLEFT", 16, -42)
   -- hover the guide line for the whole route
   win.subHover = CreateFrame("Frame", nil, win)
   win.subHover:SetPoint("TOPLEFT", win.sub, "TOPLEFT", -2, 3)
@@ -733,14 +734,16 @@ local function create()
   win.subHover:SetScript("OnEnter", function(self) Best.GuideTooltip(self) end)
   win.subHover:SetScript("OnLeave", function() GameTooltip:Hide() end)
   win.subHover:Hide()
-  local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
-  UI.SkinWidget("close", close)
-  close:SetPoint("TOPRIGHT", -2, -2)
-  close:SetScript("OnClick", function() Best.Toggle(false) end)
+  -- One window with the panel: this list is its left half, so it has no close button
+  -- of its own (the panel's X closes both, "Hide list" folds this half away), and
+  -- dragging it moves the whole window.
+  win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", function() local fn = panel:GetScript("OnDragStart"); if fn then fn(panel) end end)
+  win:SetScript("OnDragStop", function() local fn = panel:GetScript("OnDragStop"); if fn then fn(panel) end end)
 
   -- view switch
   win.modes = {}
-  local x = -36
+  local x = -14
   local hints = {
     bags = "Ranks recipes by what crafting the mats you have earns over selling those mats raw.",
     buy = "Ranks recipes by profit per craft if you buy every auction-house mat at today's price, plus vendor supplies.",
@@ -753,7 +756,7 @@ local function create()
     local b = ns.Chart.SegButton(win, VIEWS[m].label, w, function()
       ns.db.bestMode = m; offset = 0; Best.Refresh()
     end)
-    b:SetPoint("TOPRIGHT", x, -10); x = x - w + 1
+    b:SetPoint("TOPRIGHT", x, -14); x = x - w + 1
     b.mode = m
     UI.Hint(b, VIEWS[m].label, hints[m])
     table.insert(win.modes, b)
@@ -763,7 +766,7 @@ local function create()
   local search = CreateFrame("EditBox", "TradewiseBestSearch", win, "SearchBoxTemplate")
   UI.SkinWidget("edit", search)
   search:SetSize(180, 20)
-  search:SetPoint("TOPRIGHT", win, "TOPRIGHT", x - 12, -10)
+  search:SetPoint("TOPRIGHT", win, "TOPRIGHT", x - 12, -14)
   search:SetAutoFocus(false)
   if type(search.Instructions) == "table" then search.Instructions:SetText("Find a recipe or mat") end
   search:HookScript("OnTextChanged", function(self) Best.SetFilter(self:GetText()) end)
@@ -783,7 +786,7 @@ local function create()
   win.gainsOnly = ns.Chart.SegButton(win, "", 60, function()
     ns.db.bestOnlyGains = not ns.db.bestOnlyGains; offset = 0; Best.Refresh()
   end)
-  win.gainsOnly:SetPoint("TOPRIGHT", -14, -62)
+  win.gainsOnly:SetPoint("TOPRIGHT", -14, -74)
   UI.Hint(win.gainsOnly, "Only gains", "Hides recipes that lose money or that you can't make (in Leveling: recipes whose colour isn't known yet). Recipes missing a price stay, so you can fix them.")
 
   -- column headers
@@ -839,21 +842,14 @@ end
 
 -- Left of the panel when there's room and nothing is docked there; otherwise
 -- in the chart's place on the right (and the chart closes).
+-- The list is the window's left half: flush against the panel, the same height, with
+-- its right edge over the panel's left edge so the two borders draw as one divider.
 local function place()
   local panel = UI.panel
   win:ClearAllPoints()
-  local dockedLeft = UI.ProfDocked() or (ns.Bridge and ns.Bridge.IsAuctionHouseOpen and ns.Bridge.IsAuctionHouseOpen()
-    and not panel.undocked)
-  local left = panel:GetLeft()
-  local room = left and (left >= WIDTH + 8)
-  if room and not dockedLeft then
-    win:SetPoint("TOPRIGHT", panel, "TOPLEFT", -4, 0)
-    win.side = "left"
-  else
-    win:SetPoint("TOPLEFT", panel, "TOPRIGHT", 4, 0)
-    win.side = "right"
-    if ns.Chart and ns.Chart.IsShown() then ns.Chart.Toggle(false) end
-  end
+  win:SetPoint("TOPRIGHT", panel, "TOPLEFT", Best.Overlap(), 0)
+  win:SetPoint("BOTTOMRIGHT", panel, "BOTTOMLEFT", Best.Overlap(), 0)
+  win:SetWidth(WIDTH)
 end
 
 local function drawSpark(r, trend)
@@ -1000,7 +996,7 @@ function Best.Refresh()
         if sk then label = ("%s %d/%d"):format(prof, sk.level, sk.max or 0) end
       end
       setChip(b, label, db.bestProf == prof)
-      b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -62)
+      b:ClearAllPoints(); b:SetPoint("TOPLEFT", x, -74)
       x = x + b.w + 4
       b:Show()
     else
@@ -1027,7 +1023,7 @@ function Best.Refresh()
     if k == key then label = label .. (desc and " v" or " ^") end
     h.text:SetText(k == key and color(GOLD, label) or color("c9a64a", label))
     h.text:SetWidth(w); h:SetWidth(w)
-    h:ClearAllPoints(); h:SetPoint("TOPLEFT", hx, -96 - dy)
+    h:ClearAllPoints(); h:SetPoint("TOPLEFT", hx, -108 - dy)
     h:Show()
   end
   head(win.heads[0], "name", "Recipe", NAME_X, NAME_W - 24, true)
@@ -1106,17 +1102,21 @@ function Best.Refresh()
   win.scroll:SetText(#rows > visible and ("%d-%d of %d (scroll)"):format(offset + 1, math.min(#rows, offset + visible), #rows) or "")
 end
 
-function Best.Toggle(show)
+-- Unfold (show) or fold (hide) the list half of the window. Remembered for where the
+-- window is: beside the profession window, at the auction house, or on its own.
+-- `remember` false applies a remembered state without changing it.
+function Best.Toggle(show, remember)
   if not UI.panel then return end
   if not win then create() end
   if show == nil then show = not win:IsShown() end
-  ns.db.bestShown = show
+  if remember ~= false then UI.SetListOpen(show) end
   if show then
     if not UI.panel:IsShown() then UI.Toggle() end
     place()
-    offset = 0
+    if not win:IsShown() then offset = 0 end
   end
   win:SetShown(show)
+  UI.Layout()
   Best.Refresh()
 end
 
@@ -1128,8 +1128,10 @@ function Best.IsShown() return win and win:IsShown() end
 function Best.Hide() if win then win:Hide() end end
 
 -- The chart took the right side: move out of its way.
-function Best.ChartShown()
-  if win and win:IsShown() and win.side == "right" then win:Hide(); ns.db.bestShown = false end
-end
+-- How tall the list half needs the window to be, and how wide it is.
+function Best.MinHeight() return HEIGHT end
+Best.WIDTH = WIDTH
+-- the list's right border sits on the panel's left border (ElvUI's edge is 1px)
+function Best.Overlap() return UI.Theme().flat and 1 or 4 end
 
 ns.On("REFRESH", function() Best.Refresh() end)

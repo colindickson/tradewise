@@ -609,22 +609,43 @@ end
 local function create()
   local panel = UI.panel
   win = CreateFrame("Frame", "TradewiseChart", panel, "BackdropTemplate")
-  win:SetSize(WIDTH, HEIGHT)
-  win:SetPoint("TOPLEFT", panel, "TOPRIGHT", 4, 0)
+  -- The chart is the panel's other view: it lies over the panel (and past its right
+  -- edge, since it's wider), the window's full height. "<< Verdict" goes back.
+  win:SetWidth(WIDTH)
+  win:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+  win:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 0)
+  win.wantH = HEIGHT
   win:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-  win:SetBackdropColor(0.085, 0.066, 0.045, 0.97)
+  win:SetBackdropColor(0.095, 0.074, 0.05, 1) -- opaque: it lies over the panel
   win:SetBackdropBorderColor(TRIM[1], TRIM[2], TRIM[3], 1)
   win:EnableMouse(true)
+  -- above everything on the panel underneath (its buttons and rows are frames too)
+  local level = panel.GetFrameLevel and panel:GetFrameLevel()
+  if level then win:SetFrameLevel(level + 20) end
+  win:RegisterForDrag("LeftButton")
+  win:SetScript("OnDragStart", function() local fn = panel:GetScript("OnDragStart"); if fn then fn(panel) end end)
+  win:SetScript("OnDragStop", function() local fn = panel:GetScript("OnDragStop"); if fn then fn(panel) end end)
   win:Hide()
   UI.SkinFrame(win)
+  -- opaque under everything, whatever the look's backdrop alpha, so the panel it lies
+  -- over doesn't show through
+  local flat = UI.Theme().flat
+  local cover = UI.Tex(win, "BACKGROUND", flat and 0.06 or 0.095, flat and 0.06 or 0.074, flat and 0.06 or 0.05, 1)
+  cover:SetPoint("TOPLEFT", flat and 1 or 3, flat and -1 or -3)
+  cover:SetPoint("BOTTOMRIGHT", flat and -1 or -3, flat and 1 or 3)
+  if cover.SetDrawLayer then cover:SetDrawLayer("BACKGROUND", -7) end
 
-  win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 300)
-  win.title:SetPoint("TOPLEFT", 18, -16)
+  win.back = UI.Button(win, "<<  Verdict", 74, function() Chart.Toggle(false) end, 22, "link")
+  win.back:SetPoint("TOPLEFT", 12, -14)
+  UI.Hint(win.back, "Back to the verdict", "Shows the craft-or-sell verdict for this recipe again.")
+  win.title = UI.Text(win, "GameFontNormalLarge", "LEFT", 236)
+  win.title:SetPoint("TOPLEFT", 92, -16)
+  -- the window's close button: closes the whole window, like the panel's
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
   UI.SkinWidget("close", close)
   close:SetPoint("TOPRIGHT", -2, -2)
-  close:SetScript("OnClick", function() Chart.Toggle(false) end)
+  close:SetScript("OnClick", function() panel:Hide() end)
 
   -- range and mode
   win.ranges = {}
@@ -783,7 +804,8 @@ local function layoutFor(kind)
     win.weekZero:Hide(); win.weekNote:SetText("")
   end
   win.mode1:SetShown(not isMargin); win.mode2:SetShown(not isMargin)
-  win:SetHeight(isMargin and HEIGHT_MARGIN or HEIGHT)
+  win.wantH = isMargin and HEIGHT_MARGIN or HEIGHT
+  UI.Layout()
 end
 
 function Chart.Refresh()
@@ -871,8 +893,7 @@ function Chart.Toggle(show)
   if show == nil then show = not win:IsShown() end
   ns.db.chartShown = show
   win:SetShown(show)
-  if show and ns.Best then ns.Best.ChartShown() end
-  if UI.panel.chartBtn then UI.panel.chartBtn:SetText(show and "<<  Chart" or "Chart  >>") end
+  UI.Layout()
   Chart.Refresh()
 end
 
@@ -881,6 +902,10 @@ function Chart.Hide()
 end
 
 function Chart.IsShown() return win and win:IsShown() end
+
+-- How tall the chart needs the window to be (more on the Margin tab), and how wide it is.
+function Chart.Height() return win and win.wantH or HEIGHT end
+Chart.WIDTH = WIDTH
 
 -- Reopen with the panel if it was open last time.
 function Chart.PanelShown()
