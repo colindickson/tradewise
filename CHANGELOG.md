@@ -9,6 +9,13 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-04
+
+### Fixed
+- **One close button with the chart open:** the panel's own X (and its `?` and `-`
+  buttons) showed through the middle of the chart's header, so there were two X's. They
+  now hide while the chart shows, and the chart draws above everything on the panel.
+
 ## [0.22.0] - 2026-12-04
 
 ### Changed

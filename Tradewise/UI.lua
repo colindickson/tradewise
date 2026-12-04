@@ -440,6 +440,7 @@ local function create()
   panel.sub:SetPoint("TOPLEFT", 68, -39)
 
   local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+  panel.closeBtn = close
   close:SetPoint("TOPRIGHT", -2, -2)
   UI.SkinWidget("close", close)
 
@@ -1043,6 +1044,9 @@ function UI.Layout()
     panel:SetClampRectInsets(-UI.ListOffset(), chart and (ns.Chart.WIDTH - W) or 0, 0, 0)
   end
   if panel.bestBtn then panel.bestBtn:SetText(list and "Hide list" or "<<  Best crafts") end
+  -- With the chart over the panel, the panel's own corner buttons sit in the middle of
+  -- the chart's header: hide them, so the window has one X (the chart's), not two.
+  for _, b in ipairs({ panel.closeBtn, panel.help, panel.compactBtn }) do if b then b:SetShown(not chart) end end
   -- docked beside a window, the list unfolds to the right of it, so move over
   if placedList ~= list then placedList = list; if UI.Place then UI.Place() end end
 end
