@@ -25,7 +25,8 @@ local defaults = {
   realizedPrices = true,  -- "sells for" = auction price x what your sales actually fetched (after 3 sales)
   chartRange = 21,        -- chart window: days shown (7, 21, 90)
   chartMode = "candles",  -- chart window: "candles" or "line"
-  chartShown = false,     -- chart window open with the panel
+  chartShown = false,     -- the chart showing in place of the verdict when the window opens
+  listOpen = {},          -- Best crafts list unfolded: { prof = bool, ah = bool, free = bool } (unset: only prof folded)
   recipes = {},           -- [recipeID] = cached schematic (see Recipes.lua)
   bank = {},              -- ["Name-Realm"] = { time, items = { [itemID] = count } }, saved at each bank visit
   vendorBuy = {},         -- [itemID] = copper, learned from merchant windows (any character, last seen)

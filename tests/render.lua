@@ -43,6 +43,13 @@ function Region:SetAllPoints(rel) self.points = {}; self:SetPoint("TOPLEFT", rel
 function Region:ClearAllPoints() self.points = {} end
 function Region:GetPoint() local p = self.points[1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
 function Region:SetSize(w, h) self.w, self.h = w, h end
+function Region:SetFrameLevel(v) self.level = v end
+function Region:GetFrameLevel()
+  if self.level then return self.level end
+  local d, p = 0, self.parent
+  while p do d = d + 1; p = p.parent end
+  return d
+end
 function Region:SetWidth(w) self.w = w end
 function Region:SetHeight(h) self.h = h end
 function Region:GetWidth() return self.w or 0 end
@@ -313,7 +320,7 @@ if SCENE == "guide" then ns.Best.SetMode("level"); ns.db.bestProf = "Tailoring" 
 if SCENE == "best" or SCENE == "queue" or SCENE == "level" or SCENE == "guide" then
   ns.UI.panel.GetLeft = function() return 936 end
   ns.UI.panel.GetEffectiveScale = function() return 1 end
-  ns.UI.panel.bestBtn:Click()
+  ns.Best.Toggle(true)
 end
 -- hover a day
 if TradewiseChart then
@@ -385,7 +392,16 @@ local function visible(r)
   end
   return false
 end
-local function depth(r) local d = 0; while r.parent do d = d + 1; r = r.parent end return d end
+-- How deep a region draws: its frame level (one more than its parent's unless set with
+-- SetFrameLevel), like the game. Textures and text draw at their frame's level.
+local function depth(r)
+  if (r.kind == "Texture" or r.kind == "FontString" or r.kind == "Line") and r.parent then
+    return depth(r.parent) + 1
+  end
+  if r.level then return r.level end
+  if not r.parent then return 0 end
+  return depth(r.parent) + 1
+end
 
 local function rgba(c, a) return ("rgba(%d,%d,%d,%.3f)"):format(c[1] * 255, c[2] * 255, c[3] * 255, (c[4] or 1) * (a or 1)) end
 local function esc(s) return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;")) end
