@@ -437,8 +437,10 @@ do
   local cp = TradewiseChart.points[1]
   assert(cp[1] == "TOPLEFT" and cp[2] == ns.UI.panel and cp[3] == "TOPLEFT", "chart lies over the panel")
   assert(ns.UI.panel:GetHeight() >= ns.Chart.Height(), "window is tall enough for the chart")
+  assert(not ns.UI.panel.closeBtn:IsShown() and not ns.UI.panel.help:IsShown(), "one X with the chart showing: the panel's corner buttons hide")
   rawget(TradewiseChart.back, "scripts").OnClick(TradewiseChart.back)
   assert(not ns.Chart.IsShown() and ns.Best.IsShown(), "<< Verdict goes back to the panel")
+  assert(ns.UI.panel.closeBtn:IsShown() and ns.UI.panel.compactBtn:IsShown(), "the panel's corner buttons come back with the verdict")
   ns.Best.Toggle(false)
   assert(ns.db.listOpen[ns.UI.Context()] == false and ns.UI.panel.bestBtn:GetText():find("Best crafts", 1, true), "folding is remembered")
   ns.UI.ApplyListState(true)

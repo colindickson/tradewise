@@ -623,6 +623,9 @@ local function create()
   -- above everything on the panel underneath (its buttons and rows are frames too)
   local level = panel.GetFrameLevel and panel:GetFrameLevel()
   if level then win:SetFrameLevel(level + 20) end
+  -- and a stratum above it: buttons that raise their own level (ElvUI's skinned close
+  -- button) could still draw through the chart otherwise
+  win:SetFrameStrata("DIALOG")
   win:RegisterForDrag("LeftButton")
   win:SetScript("OnDragStart", function() local fn = panel:GetScript("OnDragStart"); if fn then fn(panel) end end)
   win:SetScript("OnDragStop", function() local fn = panel:GetScript("OnDragStop"); if fn then fn(panel) end end)
