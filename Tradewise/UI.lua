@@ -921,7 +921,7 @@ local function profTabLater()
   if C_Timer and C_Timer.After then
     C_Timer.After(0, function()
       UI.ProfTab()
-      if panel and panel:IsShown() and UI.ProfDocked() and not ns.db.profOffset then UI.Place() end
+      if UI.Redock then UI.Redock() end
     end)
   else
     UI.ProfTab()
@@ -1408,6 +1408,27 @@ function UI.ApplyListState(force)
   ns.Best.Toggle(on, false)
 end
 
+-- A host window opened or closed: dock to whichever is open now, and fold or unfold the
+-- list for it. Called a frame after the change (from the events and the profession
+-- window's OnShow), since at TRADE_SKILL_SHOW the window isn't shown yet: deciding then
+-- treated it as "on its own", unfolded the list and left it unfolded on top of it.
+function UI.Redock()
+  if not (panel and panel:IsShown()) then return end
+  UI.ApplyListState()
+  place()
+end
+
+-- A host window just opened: dock to it, even if the window was dragged away from the
+-- last one. (Dragging away from the auction house used to leave it undocked for the rest
+-- of the session, so it then floated wherever it was, over the profession window.)
+local function hostOpened()
+  if panel then panel.undocked = false end
+end
+
+local function later(fn)
+  if C_Timer and C_Timer.After then C_Timer.After(0, fn) else fn() end
+end
+
 -- Show, with the list folded or not for where it is, and the chart if it was showing.
 local function open()
   place()
@@ -1463,10 +1484,11 @@ ns.On("REFRESH", function() UI.Refresh() end)
 ns.On("AUCTION_HOUSE_CHANGED", function()
   if not panel then create() end
   if hostOpen("ah") then
-    if panel:IsShown() then place(); UI.ApplyListState() elseif UI.AutoOpen("ah") then open() end
+    hostOpened()
+    if panel:IsShown() then UI.Redock(); later(UI.Redock) elseif UI.AutoOpen("ah") then open() end
   else
     hostClosed("prof")
-    if panel:IsShown() then place(); UI.ApplyListState() end
+    UI.Redock(); later(UI.Redock)
   end
 end)
 ns.On("RECIPES_UPDATED", function() UI.Refresh() end)
@@ -1490,16 +1512,17 @@ f:SetScript("OnEvent", function(_, event, name)
   elseif event == "TRADE_SKILL_CLOSE" then
     hostClosed("ah")
     -- a frame later, once the profession window is really gone
-    local function after() if panel and panel:IsShown() then place(); UI.ApplyListState() end end
-    if C_Timer and C_Timer.After then C_Timer.After(0, after) else after() end
+    later(UI.Redock)
   elseif event == "TRADE_SKILL_SHOW" then
     -- the selected recipe usually follows a moment later and fills the panel
     if not panel then create() end
     -- side tabs (the game's and other addons') can appear a moment after the window
     UI.ProfTab()
     if C_Timer and C_Timer.After then C_Timer.After(0.3, UI.ProfTab); C_Timer.After(1, UI.ProfTab) end
-    if not panel:IsShown() and UI.AutoOpen("prof") then open()
-    elseif panel:IsShown() then UI.ApplyListState(); place() end
+    hostOpened()
+    if not panel:IsShown() and UI.AutoOpen("prof") then open() end
+    -- the window shows after this event: dock and fold once it has
+    later(UI.Redock)
   else
     UI.Refresh()
   end

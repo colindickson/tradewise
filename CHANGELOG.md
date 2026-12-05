@@ -9,6 +9,18 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.22.2] - 2026-12-05
+
+### Fixed
+- **Window position after opening windows in a different order:** the Tradewise window
+  could end up over the profession window with the Best crafts list unfolded.
+  - After you dragged the window at the auction house, it stayed undocked for the rest of
+    the session, so opening the profession window left it wherever it was. Opening the
+    profession window or the auction house now docks it beside that window again.
+  - Opening the profession window with Tradewise already open decided where it was before
+    the profession window had shown, so the list unfolded as if the window was on its own.
+    It now waits until the profession window is open, then docks and folds the list.
+
 ## [0.22.1] - 2026-12-04
 
 ### Fixed
