@@ -9,6 +9,20 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.22.3] - 2026-12-05
+
+### Fixed
+- **Opening Tradewise from the profession window's tab put it over that window:** it
+  could open with the Best crafts list unfolded, at an old position, on top of the
+  profession window.
+  - Opening it while the profession window or auction house is up now always docks it
+    beside that window, even if you dragged it somewhere else before.
+  - Beside the profession window it always opens with the list folded. You can still
+    unfold the list there, but it isn't remembered for next time, since both halves rarely
+    fit beside that window.
+  - A position you dragged it to beside the profession window can't be over the window
+    itself any more.
+
 ## [0.22.2] - 2026-12-05
 
 ### Fixed

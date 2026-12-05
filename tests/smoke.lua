@@ -818,6 +818,25 @@ do
   assert(panel:IsShown() and UI.Context() == "ah" and ns.Best.IsShown(), "back at the AH, list unfolded")
   AuctionHouseFrame:Hide(); ns.Fire("AUCTION_HOUSE_CHANGED")
   assert(not panel:IsShown(), "closed with the auction house")
+  -- Colin's next report: profession window open, then the TW tab, with leftovers from
+  -- earlier sessions (list unfolded there, a drag elsewhere, an offset over the window).
+  -- It must open beside the profession window, folded, not over it.
+  ns.db.listOpen = { prof = true, free = true }
+  ns.db.profOffset = { x = -500, y = -40 }
+  profOpen = true; fire("TRADE_SKILL_SHOW")
+  if panel:IsShown() then hide() end
+  panel.undocked = true
+  UI.Toggle() -- the profession window tab
+  assert(panel:IsShown() and UI.Context() == "prof", "opens docked beside the profession window")
+  assert(not ns.Best.IsShown(), "with the list folded, even if it was unfolded there before")
+  local pt = panel.points[1]
+  assert(pt[2] == ProfessionsFrame and pt[3] == "TOPRIGHT" and pt[4] >= 4 and pt[5] == -40,
+    "beside it, never over it (x " .. tostring(pt[4]) .. ")")
+  ns.Best.Toggle(true)
+  assert(ns.db.listOpen.prof == true and UI.ListOpenFor("prof") == false, "unfolding there isn't remembered")
+  ns.Best.Toggle(false)
+  ns.db.profOffset = nil
+  profOpen = false; fire("TRADE_SKILL_CLOSE")
   ProfessionsFrame = nil
   -- minimap button
   local b = _G.TradewiseMinimapButton
