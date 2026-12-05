@@ -86,7 +86,7 @@ Tradewise is one window. Its right half is the panel (a recipe's verdict, or its
 
 **Placement:** the window opens beside the profession window, clear of its side tabs, or docks beside the auction house while that's open (reopening on your last recipe). Drag it somewhere else beside the profession window and it opens there from then on. `/tw resetpos` puts it back. It always stays on screen: if it's too wide for the space beside the profession window or auction house, it moves over them.
 
-**The list half:** beside the profession window it starts folded, since that window already lists your recipes, so the window is just the panel. At the auction house and on its own it starts unfolded, and at the auction house it opens on your queue when there's something to shop for. Fold or unfold it with **Hide list** / **<< Best crafts** and Tradewise remembers your choice for each of the three places.
+**The list half:** beside the profession window it always starts folded, since that window already lists your recipes, so the window is just the panel. You can unfold it there for the moment, but it opens folded again next time. At the auction house and on its own it starts unfolded, and at the auction house it opens on your queue when there's something to shop for. Fold or unfold it with **Hide list** / **<< Best crafts**, and Tradewise remembers that for the auction house and for the window on its own.
 
 ## The panel: craft it or sell the mats?
 

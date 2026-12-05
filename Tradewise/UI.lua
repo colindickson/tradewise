@@ -1057,10 +1057,12 @@ local function place()
   if pf and pf:IsShown() and not panel.undocked then
     panel:ClearAllPoints()
     local o = ns.db.profOffset
+    local x0 = 4 + math.ceil(UI.ProfOverhang())
     if o then
-      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", o.x + listX, o.y)
+      -- a spot you dragged it to, but never over the profession window itself
+      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", math.max(o.x or 0, x0) + listX, o.y or 0)
     else
-      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", 4 + math.ceil(UI.ProfOverhang()) + listX, 0)
+      panel:SetPoint("TOPLEFT", pf, "TOPRIGHT", x0 + listX, 0)
     end
   elseif ns.Bridge and ns.Bridge.IsAuctionHouseOpen() and not panel.undocked then
     local ah = AuctionHouseFrame or AuctionFrame
@@ -1381,15 +1383,21 @@ local function context()
 end
 UI.Context = context
 
+-- Beside the profession window the list always starts folded: that window is a recipe
+-- list already, and the two halves together don't fit beside it on most screens (the
+-- window then got pushed back over it). Unfolding it there lasts until it closes.
 function UI.ListOpenFor(ctx)
+  if ctx == "prof" then return false end
   local v = ns.db.listOpen and ns.db.listOpen[ctx]
-  if v == nil then return ctx ~= "prof" end
+  if v == nil then return true end
   return v
 end
 
 function UI.SetListOpen(on)
+  local ctx = context()
+  if ctx == "prof" then return end
   ns.db.listOpen = ns.db.listOpen or {}
-  ns.db.listOpen[context()] = on and true or false
+  ns.db.listOpen[ctx] = on and true or false
 end
 
 -- Fold or unfold the list for where the window is now, when that changed (or `force`).
@@ -1431,6 +1439,9 @@ end
 
 -- Show, with the list folded or not for where it is, and the chart if it was showing.
 local function open()
+  -- opening while the profession window or auction house is up docks beside it, whatever
+  -- was dragged before
+  if hostOpen("prof") or hostOpen("ah") then panel.undocked = false end
   place()
   panel:Show()
   UI.SyncProfTab()
