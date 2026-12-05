@@ -73,12 +73,22 @@ jobs:
       - name: Package with scripts/package.sh
         run: OUT=local-build scripts/package.sh
       - name: Both builds hold the same files
+        id: compare
         run: |
+          # A push to main that bumps the version gets its tag from the Release workflow
+          # at the same moment. When the packager sees that tag it skips ("Found future
+          # tag"), leaving the zip to the tag's own release build, so there's nothing to compare.
+          if ! ls .release/*.zip >/dev/null 2>&1; then
+            echo "The packager made no zip: this commit is tagged, and the Release workflow packages it."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           unzip -Z1 .release/*.zip | sort > packager.txt
           unzip -Z1 local-build/*.zip | sort > local.txt
           cat packager.txt
           diff -u local.txt packager.txt
       - name: Upload zip
+        if: steps.compare.outputs.skipped != 'true'
         uses: actions/upload-artifact@v5
         with:
           name: tradewise-zip

@@ -796,6 +796,28 @@ do
   assert(UI.Context() == "prof" and not ns.Best.IsShown(), "back beside the profession window, the list folds again")
   profOpen = false; fire("TRADE_SKILL_CLOSE")
   assert(not panel:IsShown(), "closed with the last window")
+  -- The order that misplaced it: at the auction house, drag the window away, then open the
+  -- profession window (which shows a frame after its event). It must dock beside the
+  -- profession window with the list folded, not float on top of it with the list unfolded.
+  AuctionHouseFrame:Show(); ns.Fire("AUCTION_HOUSE_CHANGED")
+  assert(panel:IsShown() and UI.Context() == "ah" and ns.Best.IsShown(), "AH: open, list unfolded")
+  rawget(panel, "scripts").OnDragStart(panel); rawget(panel, "scripts").OnDragStop(panel)
+  assert(panel.undocked and UI.Context() == "free", "dragged away from the auction house")
+  local queued, after = {}, C_Timer.After
+  C_Timer.After = function(_, fn) table.insert(queued, fn) end
+  fire("TRADE_SKILL_SHOW") -- the window isn't shown yet at its event
+  profOpen = true
+  local i = 1
+  while queued[i] do queued[i](); i = i + 1 end
+  C_Timer.After = after
+  assert(not panel.undocked and UI.Context() == "prof", "docks beside the profession window it opened")
+  assert(not ns.Best.IsShown(), "and folds the list there")
+  assert(panel.points[1][2] == ProfessionsFrame, "anchored to the profession window")
+  -- closing the profession window with the AH still open docks back at the AH
+  profOpen = false; fire("TRADE_SKILL_CLOSE")
+  assert(panel:IsShown() and UI.Context() == "ah" and ns.Best.IsShown(), "back at the AH, list unfolded")
+  AuctionHouseFrame:Hide(); ns.Fire("AUCTION_HOUSE_CHANGED")
+  assert(not panel:IsShown(), "closed with the auction house")
   ProfessionsFrame = nil
   -- minimap button
   local b = _G.TradewiseMinimapButton
