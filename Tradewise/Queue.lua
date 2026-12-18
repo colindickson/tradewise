@@ -225,7 +225,7 @@ function Queue.CraftNext(profession)
     if n > 0 then
       local r = ns.Recipes.Get(s.recipeID)
       local name = (r.outItemID and C_Item.GetItemInfo(r.outItemID)) or r.name or "?"
-      local open = ProfessionsFrame and ProfessionsFrame:IsShown()
+      local open = ns.ProfFrame() ~= nil
       local ok = false
       if open and C_TradeSkillUI then
         if C_TradeSkillUI.OpenRecipe then pcall(C_TradeSkillUI.OpenRecipe, s.recipeID) end

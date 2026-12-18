@@ -768,6 +768,32 @@ local function hookElvUI()
   end)
 end
 
+-- ForeverForge Bags: its item buttons' Update, for the bag and bank windows. An empty
+-- slot comes with no item, and a pooled button is updated again before it's reused.
+-- Its upgrade arrow takes a top corner (top left unless the count is there), so our
+-- icon goes in the other one.
+local function ffCorner(button)
+  local m = button.cosMark
+  if not m then return end
+  local corner = button.fgUpCorner == "TOPRIGHT" and "TOPLEFT" or "TOPRIGHT"
+  if m.corner == corner then return end
+  m.corner = corner
+  m.back:ClearAllPoints()
+  m.back:SetPoint(corner, button, corner, corner == "TOPLEFT" and 1 or -1, -1)
+end
+local function hookForeverForgeBags()
+  local FB = _G.ForeverForgeBags
+  local IB = type(FB) == "table" and FB.ItemButton
+  if hooked.ForeverForgeBags or not (type(IB) == "table" and type(IB.Update) == "function") then return end
+  hooked.ForeverForgeBags = true
+  hooksecurefunc(IB, "Update", function(_, button, slotData)
+    if not button then return end
+    local id = type(slotData) == "table" and slotData.link and (slotData.itemId or itemIDFromLink(slotData.link)) or nil
+    mark(button, id)
+    ffCorner(button)
+  end)
+end
+
 -- Tukui: its inventory's SlotUpdate.
 local function hookTukui()
   local T = _G.Tukui and _G.Tukui[1]
@@ -783,7 +809,8 @@ end
 
 local function hookBagAddons()
   if not hooksecurefunc then return end
-  for _, fn in ipairs({ hookBaganator, hookBetterBags, hookBagnon, hookAdiBags, hookArkInventory, hookElvUI, hookTukui }) do pcall(fn) end
+  for _, fn in ipairs({ hookBaganator, hookBetterBags, hookBagnon, hookAdiBags, hookArkInventory, hookElvUI, hookTukui,
+    hookForeverForgeBags }) do pcall(fn) end
 end
 Tooltip.HookBagAddons = hookBagAddons
 Tooltip.BagHooks = hooked
@@ -794,6 +821,7 @@ local BAG_ADDONS = {
   { "Baganator", "Baganator", "Baganator" }, { "Bagnon", "Bagnon", "Bagnon" },
   { "BetterBags", "BetterBags", "BetterBags" }, { "ArkInventory", "ArkInventory", "ArkInventory" },
   { "AdiBags", "AdiBags", "AdiBags" }, { "ElvUI bags", "ElvUI", "ElvUI" }, { "Tukui bags", "Tukui", "Tukui" },
+  { "ForeverForge Bags", "ForeverForge_Bags", "ForeverForgeBags" },
 }
 function Tooltip.BagStatus()
   local loaded = (C_AddOns and C_AddOns.IsAddOnLoaded) or IsAddOnLoaded

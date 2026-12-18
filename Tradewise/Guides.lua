@@ -397,6 +397,13 @@ end
 -- Selects the guide's recipe in the profession window (once each time it opens).
 function Coach.SelectGuideRecipe(adv)
   if not (adv and adv.recipeID) or ns.db.coachSelect == false then return end
+  -- ForeverForge Training's window keeps its own selection
+  local pw = ns.FFProfessionWindow()
+  if pw and pw.frame and ns.ProfFrame() == pw.frame and type(pw.Refresh) == "function" then
+    pw.selected, pw.tab = adv.recipeID, "recipe"
+    pcall(pw.Refresh, pw)
+    return
+  end
   local list = recipeList()
   local info = C_TradeSkillUI.GetRecipeInfo and C_TradeSkillUI.GetRecipeInfo(adv.recipeID)
   if list and list.SelectRecipe and info then
@@ -407,11 +414,21 @@ end
 
 -- The bar under the profession window.
 local bar
+-- Under whichever profession window is showing: Blizzard's or ForeverForge Training's.
+local function anchorBar(pf)
+  if bar.host == pf then return end
+  bar.host = pf
+  if bar.SetParent then bar:SetParent(pf) end
+  if bar.SetFrameStrata and pf.GetFrameStrata then bar:SetFrameStrata(pf:GetFrameStrata() or "MEDIUM") end
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPLEFT", pf, "BOTTOMLEFT", 0, -2)
+  bar:SetPoint("TOPRIGHT", pf, "BOTTOMRIGHT", 0, -2)
+end
+
 local function createBar(pf)
   bar = CreateFrame("Frame", "TradewiseCoach", pf, "BackdropTemplate")
   bar:SetHeight(44)
-  bar:SetPoint("TOPLEFT", pf, "BOTTOMLEFT", 0, -2)
-  bar:SetPoint("TOPRIGHT", pf, "BOTTOMRIGHT", 0, -2)
+  anchorBar(pf)
   bar:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     tile = false, edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
   bar:SetBackdropColor(0.13, 0.1, 0.05, 0.96)
@@ -566,8 +583,8 @@ local function guideLook()
 end
 
 function Coach.Refresh()
-  local pf = ProfessionsFrame
-  if not (pf and pf.IsShown and pf:IsShown()) then return end
+  local pf = ns.ProfFrame()
+  if not pf then return end
   local adv = Coach.Enabled() and Coach.Advice() or nil
   open = adv and { line = adv.line, skill = adv.skill } or nil
   Coach.Badges()
@@ -576,7 +593,7 @@ function Coach.Refresh()
   local profName = adv and adv.profession or Guides.OpenProfession()
   if profName and ns.Queue and ns.Queue.StepsFor and ns.db.queueBar ~= false then qsteps = ns.Queue.StepsFor(profName) end
   if not adv and #qsteps == 0 then if bar then bar:Hide() end return end
-  if not bar then createBar(pf) end
+  if not bar then createBar(pf) else anchorBar(pf) end
   bar.adv = adv
   local mode = (#qsteps > 0 and (not adv or ns.db.coachMode ~= "guide")) and "queue" or "guide"
   bar.mode = mode

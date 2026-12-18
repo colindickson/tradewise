@@ -226,7 +226,7 @@ function ns.Debug()
   for _ in pairs(ns.db.recipes) do recipes = recipes + 1 end
   P("recipes learned: " .. recipes .. ", Auctionator: " .. (ns.Prices.HasAuctionator() and "found" or "not found"))
   local O = ns.Options
-  if ns.UI and ns.UI.panel and ProfessionsFrame and ProfessionsFrame:IsShown() then
+  if ns.UI and ns.UI.panel and ns.ProfFrame() then
     local ok, o = pcall(ns.UI.ProfOverhang)
     P("profession window: side tabs stick out " .. (ok and math.floor(o + 0.5) or "?") .. "px" ..
       (ns.db.profOffset and (", you placed the panel at " .. math.floor(ns.db.profOffset.x) .. ", " .. math.floor(ns.db.profOffset.y)) or ""))
@@ -234,6 +234,11 @@ function ns.Debug()
   P("options page: " .. (not O and "MISSING (restart the game)" or O.category and (O.native and "game settings list" or "simple panel") or ("failed: " .. tostring(ns.optionsError))))
   P("profession window: " .. (ProfessionsFrame and "modern" or "not loaded / not found") ..
     ", recipe list hook: " .. (ProfessionsRecipeListRecipeMixin and "available" or "not found"))
+  if ns.FFProfessionWindow() then
+    local open = ns.ProfFrame()
+    P("ForeverForge Training: loaded, showing " .. (not open and "no profession window" or
+      (open == _G.ForeverForgeProfessionFrame and "its own profession window" or "Blizzard's profession window")))
+  end
   if ns.Tooltip and ns.Tooltip.BagStatus then P("bag addons: " .. ns.Tooltip.BagStatus()) end
   if ElvUI then P("ElvUI: loaded, minimap shape " .. tostring(GetMinimapShape and GetMinimapShape() or "ROUND")) end
 end

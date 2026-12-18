@@ -9,6 +9,27 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-18
+
+### Added
+- **ForeverForge Training's profession window:** Tradewise now works with it. That
+  window opens in place of Blizzard's, which ForeverForge keeps open but hidden off
+  screen, so Tradewise used to dock beside the hidden window and the panel ended up off
+  screen too.
+  - The panel opens and docks beside ForeverForge's window and follows the recipe you
+    pick there.
+  - The Tradewise tab sits on that window's right edge, under ForeverForge's profession
+    tabs, and the leveling and queue bar sits under it.
+  - The leveling guide picks its next recipe in ForeverForge's window.
+  - Switching windows with ForeverForge's WOW UI button, or Blizzard's ForeverForge
+    button, moves the panel, the tab and the bar to the window you switched to.
+  - Tradewise's profit numbers, GUIDE and NEXT badges and recipe tooltips stay in
+    Blizzard's recipe list only; ForeverForge's list shows its own profit and colours.
+- **ForeverForge Bags:** bag markers in its bag and bank windows. The icon goes in the
+  top-right corner, clear of ForeverForge's upgrade arrow. `/tw debug` lists it with the
+  other bag addons, and says which profession window is showing when ForeverForge
+  Training is loaded.
+
 ## [0.23.0] - 2026-12-18
 
 ### Removed
@@ -222,7 +243,13 @@ GitHub release notes.
 
 Versions before 0.16.0 were not recorded here.
 
-[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.21.2...HEAD
+[Unreleased]: https://github.com/colindickson/tradewise/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/colindickson/tradewise/compare/v0.23.0...v0.24.0
+[0.23.0]: https://github.com/colindickson/tradewise/compare/v0.22.3...v0.23.0
+[0.22.3]: https://github.com/colindickson/tradewise/compare/v0.22.2...v0.22.3
+[0.22.2]: https://github.com/colindickson/tradewise/compare/v0.22.1...v0.22.2
+[0.22.1]: https://github.com/colindickson/tradewise/compare/v0.22.0...v0.22.1
+[0.22.0]: https://github.com/colindickson/tradewise/compare/v0.21.2...v0.22.0
 [0.21.2]: https://github.com/colindickson/tradewise/compare/v0.21.1...v0.21.2
 [0.21.1]: https://github.com/colindickson/tradewise/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/colindickson/tradewise/compare/v0.20.1...v0.21.0

@@ -33,8 +33,9 @@ The slash command is `/tw`.
 |---|---|---|
 | World of Warcraft: Forever client | Yes | The TOC targets interface `16001`. |
 | [Auctionator](https://www.curseforge.com/wow/addons/auctionator) (the Forever build) | Strongly recommended | Supplies every auction price, the daily price history behind the charts and trends, disenchant values, shopping lists and price searches. Without it Tradewise still works, but you type prices in yourself. |
-| A bag addon | No | Bag markers work with the default bags and with BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. |
+| A bag addon | No | Bag markers work with the default bags and with BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI, Tukui and ForeverForge Bags. |
 | ElvUI | No | Supported: tooltips, the profession window panel, ElvUI's bags and its square minimap all work with it, and Tradewise's windows take ElvUI's look. |
+| ForeverForge | No | Supported: ForeverForge Training's profession window and ForeverForge Bags work with Tradewise (see [Troubleshooting](#troubleshooting-and-known-limits) for what's limited). |
 
 Tradewise talks to Auctionator only through its public API, so Auctionator updates don't break it. The one exception is reading price history, which falls back to Tradewise's own price log if Auctionator ever changes it (see [Troubleshooting](#troubleshooting-and-known-limits)).
 
@@ -280,7 +281,7 @@ Item tooltips are short by default: the sell-raw price, the best recipe for a ma
 - **Used by:** every crafting reagent gets a line like "Used by: Engineering, First Aid, Tailoring", listing each profession with any recipe that needs it, whether or not you know those recipes. Your own professions are green. The list comes from the Forever game data (593 reagents, including Forever's new recipes) and is built into the addon, so it needs no scanning.
 - **Price trends:** see [Price trends](#price-trends).
 - **Auctionator:** Tradewise lines also appear when you hover items in Auctionator's Selling tab.
-- **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move or turn off in its settings, under the item icon corners), Bagnon, AdiBags, ArkInventory, ElvUI and Tukui. `/tw debug` says which of them Tradewise hooked into.
+- **Bag markers:** reagents that one of this character's professions uses get a green glow and that profession's icon in the top-left corner. Works in the default bags, BetterBags, Baganator (as a corner widget you can move or turn off in its settings, under the item icon corners), Bagnon, AdiBags, ArkInventory, ElvUI, Tukui and ForeverForge Bags (in its bag and bank windows; the icon goes in the top-right corner there, clear of ForeverForge's upgrade arrow). `/tw debug` says which of them Tradewise hooked into.
 - **Craft, sell or vendor markers (optional):** turn on "Bag markers say what to do" in Options and each marker says what to do with the item instead. The profession's icon with a green border: one of your recipes earns more than selling it, and you have the mats to make it now. A coin with a gold border: a reagent you'd best sell on the auction house. A vendor icon with a grey border: a vendor pays at least what the auction house would after its cut, so skip the auction house. Grey (junk) items are left alone. In Baganator this is its own corner widget, "Tradewise: craft, sell or vendor".
 - **Sell to a vendor:** the tooltip of any item a vendor pays more for than the auction house (after the cut) says so, with both prices.
 
@@ -407,6 +408,7 @@ Tradewise is tested outside the game against a fake WoW API (see [Development](#
 
 - **Bag markers missing in your bag addon:** type `/tw debug`. The "bag addons" line says which bag addons are loaded and whether the markers hooked into each. "loaded but NOT hooked" means that addon changed how it draws its buttons; please report it with the addon's version. Tooltips work in every bag addon regardless, since they all use the game's own tooltip.
 - **ElvUI:** with ElvUI loaded, Tradewise's windows, buttons and boxes take ElvUI's flat dark look (ElvUI's own skinning for edit boxes and close buttons). Turn off "Match ElvUI's look" in Options to keep Tradewise's own look; the change takes effect after a /reload. Tooltips, the profession window panel and tab, the bag markers in ElvUI's bags, and the minimap button on ElvUI's square minimap are all supported.
+- **ForeverForge:** with ForeverForge Training's profession window, the panel docks beside that window, its tab sits on that window's right edge under ForeverForge's profession tabs, the leveling bar sits under it, and the panel follows the recipe you pick there. Its WOW UI button and Blizzard's ForeverForge button swap windows, and Tradewise moves with them. Tradewise's profit numbers, GUIDE and NEXT badges and recipe tooltips are only in Blizzard's recipe list, since ForeverForge's list shows its own profit and skill-up colours. Bag markers work in ForeverForge Bags.
 
 Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues), with the output of `/tw debug` where it helps.
 
