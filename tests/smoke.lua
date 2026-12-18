@@ -923,6 +923,59 @@ do
   ns.db.showAtProf = true
   ProfessionsFrame = nil
 end
+-- ForeverForge Training's profession window: it opens in place of Blizzard's, which stays
+-- "shown" but parked off screen and see-through. Tradewise follows the visible one.
+do
+  local UI, panel = ns.UI, ns.UI.panel
+  local function hide() panel:Hide(); rawget(panel, "scripts").OnHide(panel) end
+  local blizz = widget(); blizz.shown = true
+  local ff = CreateFrame("Frame", "ForeverForgeProfessionFrame")
+  local parked = {}
+  local PW = { frame = ff }
+  function PW:ShowRecipe() end
+  function PW:Show() ff:Show(); self:ShowRecipe() end
+  function PW:HideWindow() ff:Hide() end
+  function PW:UseBlizzard() parked[blizz] = nil; self:HideWindow(true) end
+  function PW:UseOurs() parked[blizz] = true; self:Show() end
+  function PW:Refresh() self.refreshed = true; self:ShowRecipe() end
+  ForeverForgeTraining = { ProfessionWindow = PW, Swap = { IsHidden = function(f) return parked[f] end } }
+  ProfessionsFrame = blizz
+  fire("ADDON_LOADED", "ForeverForge_Training")
+  if panel:IsShown() then hide() end
+  ns.db.showAtProf = true
+  -- the trade skill opens: Training parks Blizzard's window and shows its own
+  parked[blizz] = true
+  assert(ns.ProfFrame() == nil, "a parked Blizzard window doesn't count as open")
+  -- a profession Training opens out of sight (reading recipes for a trade) shows nothing
+  fire("TRADE_SKILL_SHOW")
+  assert(not panel:IsShown(), "no panel for a profession opened out of sight")
+  fire("TRADE_SKILL_CLOSE")
+  fire("TRADE_SKILL_SHOW")
+  PW:Show()
+  assert(ns.ProfFrame() == ff, "ForeverForge's window is the one showing")
+  assert(panel:IsShown() and UI.Context() == "prof", "panel opens with ForeverForge's profession window")
+  assert(panel.points[1][2] == ff and panel.points[1][3] == "TOPRIGHT", "docked beside ForeverForge's window, not the parked one")
+  local tab = _G.TradewiseProfTab
+  assert(tab and tab:IsShown() and tab.host == ff and tab.points[1][2] == ff, "the tab sits on ForeverForge's window")
+  -- picking a recipe there is followed
+  PW.selected = 7418; PW:Refresh()
+  assert(UI.state.recipeID == 7418, "follows the recipe picked in ForeverForge's window")
+  PW.view = "alt"; PW.selected = 8786; PW:Refresh()
+  assert(UI.state.recipeID == 7418, "an alt's read-only recipe book isn't followed")
+  PW.view = nil
+  -- the leveling guide picks its recipe in ForeverForge's window
+  ns.Guides.Coach.SelectGuideRecipe({ recipeID = 8786 })
+  assert(PW.selected == 8786 and PW.tab == "recipe" and PW.refreshed, "guide recipe selected in ForeverForge's window")
+  -- WOW UI: over to Blizzard's window, and back
+  PW:UseBlizzard()
+  assert(ns.ProfFrame() == blizz and panel.points[1][2] == blizz and tab.host == blizz, "follows the swap to Blizzard's window")
+  PW:UseOurs()
+  assert(panel.points[1][2] == ff and tab.host == ff, "and back to ForeverForge's")
+  -- closing
+  PW:HideWindow(); blizz.shown = false; fire("TRADE_SKILL_CLOSE")
+  assert(not panel:IsShown(), "closes with the profession window")
+  ForeverForgeTraining, ProfessionsFrame, ForeverForgeProfessionFrame = nil, nil, nil
+end
 -- "-" buttons in the Best crafts window
 do
   ns.Queue.Clear()
@@ -1031,11 +1084,13 @@ do
   ElvUI = { { GetModule = function(_, name) return name == "Bags" and elvBags or nil end } }
   local tukBags = { SlotUpdate = function() end }
   Tukui = { { Inventory = { Bags = tukBags } } }
+  -- ForeverForge Bags
+  ForeverForgeBags = { ItemButton = { Update = function() end } }
   local oldInfo = C_Container.GetContainerItemInfo
   C_Container.GetContainerItemInfo = function(bag, slot) if bag == 5 then return { itemID = 4306 } end return oldInfo(bag, slot) end
 
   ns.Tooltip.HookBagAddons()
-  for _, k in ipairs({ "Baganator", "BetterBags", "Bagnon", "AdiBags", "ArkInventory", "ElvUI", "Tukui" }) do
+  for _, k in ipairs({ "Baganator", "BetterBags", "Bagnon", "AdiBags", "ArkInventory", "ElvUI", "Tukui", "ForeverForgeBags" }) do
     assert(ns.Tooltip.BagHooks[k], k .. " should be hooked")
   end
   -- Baganator corner widget. Baganator hides every widget before a redraw, calls onUpdate
@@ -1104,6 +1159,16 @@ do
   local tb = btn(); tb.GetID = function() return 2 end
   tukBags.SlotUpdate(tukBags, 5, tb)
   assert(tb.cosMark and tb.cosMark.icon:IsShown(), "Tukui: silk marked")
+  -- ForeverForge Bags
+  local fb = btn(); fb.fgUpCorner = "TOPLEFT"
+  ForeverForgeBags.ItemButton:Update(fb, { itemId = 4306, link = "|Hitem:4306::|h[Silk Cloth]|h", bag = 0, slot = 1 }, {})
+  assert(fb.cosMark and fb.cosMark.icon:IsShown(), "ForeverForge Bags: silk marked")
+  local bp = fb.cosMark.back.points[#fb.cosMark.back.points]
+  assert(bp[1] == "TOPRIGHT", "ForeverForge Bags: icon clear of its upgrade arrow, got " .. tostring(bp[1]))
+  ForeverForgeBags.ItemButton:Update(fb, nil, {})
+  assert(not fb.cosMark.icon:IsShown(), "ForeverForge Bags: emptied slot unmarked")
+  ForeverForgeBags.ItemButton:Update(fb, { itemId = 7048, link = "|Hitem:7048::|h[Azure Silk Hood]|h" }, {})
+  assert(not fb.cosMark.icon:IsShown(), "ForeverForge Bags: hood not marked")
   -- the option turns every mark off, and back on
   ns.Options.Set("bagMarks", false)
   assert(not bn.cosMark.icon:IsShown() and not es.cosMark.icon:IsShown(), "option clears marks everywhere")
@@ -1118,7 +1183,7 @@ do
   ns.Tooltip.BagHooks.Bagnon = true
   C_AddOns.IsAddOnLoaded = nil
   C_Container.GetContainerItemInfo = oldInfo
-  Baganator, BagBrother, ArkInventory, ElvUI, Tukui, LibStub = nil, nil, nil, nil, nil, nil
+  Baganator, BagBrother, ArkInventory, ElvUI, Tukui, LibStub, ForeverForgeBags = nil, nil, nil, nil, nil, nil, nil
 end
 -- Recipe professions from the game data, and the Leveling profession filter
 do
@@ -1206,6 +1271,27 @@ do
   T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end })
   assert(not btn.twProfit:IsShown(), "option hides the profit")
   ns.Options.Set("recipeProfit", true)
+  -- TrainerSpells puts its skill-up chance and profit at the row's right edge: ours goes
+  -- left of it, badge included, instead of on top of it
+  do
+    local node = { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end }
+    local ts = widget(); ts.shown = true; ts.GetStringWidth = function() return 70 end
+    local row = widget(); row.tsSkillChance = ts
+    G.BadgeButton(row, node)
+    T.ProfitButton(row, node, true)
+    local bp, fp = row.twGuide.points[#row.twGuide.points], row.twProfit.points[#row.twProfit.points]
+    assert(bp[2] == ts and bp[3] == "LEFT", "GUIDE badge left of TrainerSpells' text")
+    assert(fp[2] == row.twGuide and fp[3] == "LEFT", "profit left of the badge")
+    ns.Options.Set("coach", false); G.BadgeButton(row, node)
+    T.ProfitButton(row, node)
+    fp = row.twProfit.points[#row.twProfit.points]
+    assert(fp[2] == ts and fp[3] == "LEFT", "profit left of TrainerSpells' text")
+    ts.shown = false
+    T.ProfitButton(row, node)
+    fp = row.twProfit.points[#row.twProfit.points]
+    assert(fp[2] == row and fp[3] == "RIGHT", "back at the edge when TrainerSpells shows nothing")
+    ns.Options.Set("coach", true)
+  end
   -- queue view: your queued crafts for this profession
   do
     local Q = ns.Queue

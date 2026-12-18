@@ -392,7 +392,7 @@ local function create()
     self:StopMovingOrSizing()
     if self.dragFromProf then
       -- moved while beside the profession window: remember where, relative to it, and stay docked
-      local pf = ProfessionsFrame
+      local pf = ns.ProfFrame() or ProfessionsFrame
       local k = pf:GetEffectiveScale() / self:GetEffectiveScale()
       ns.db.profOffset = { x = self:GetLeft() - pf:GetRight() * k - UI.ListOffset(), y = self:GetTop() - pf:GetTop() * k }
       self.undocked = false
@@ -885,7 +885,7 @@ end
 -- How far anything shown on the profession window (side tabs and the like)
 -- sticks out past its right edge, in the panel's units.
 function UI.ProfOverhang()
-  local pf = ProfessionsFrame
+  local pf = ns.ProfFrame()
   if not (pf and pf.GetRight and pf:GetRight()) then return 0 end
   local ps = panel and panel:GetEffectiveScale() or 1
   local edge = pf:GetRight() * pf:GetEffectiveScale()
@@ -921,6 +921,7 @@ local function profTabLater()
   if C_Timer and C_Timer.After then
     C_Timer.After(0, function()
       UI.ProfTab()
+      if UI.OpenForProf then UI.OpenForProf() end
       if UI.Redock then UI.Redock() end
     end)
   else
@@ -928,6 +929,7 @@ local function profTabLater()
   end
 end
 function UI.HookProfWindow()
+  UI.HookFFProfWindow()
   local pf = ProfessionsFrame
   if profHooked or not pf then return end
   profHooked = true
@@ -937,8 +939,33 @@ function UI.HookProfWindow()
   end
 end
 
+-- ForeverForge Training's profession window. It opens in place of Blizzard's (which it
+-- keeps open but parked off screen), and its WOW UI / ForeverForge buttons swap between
+-- the two without either one showing or hiding, so dock again after each of those.
+-- Its recipe picks don't go through Blizzard's recipe list, so follow them here.
+local ffHooked, ffRecipe
+function UI.HookFFProfWindow()
+  local pw = ns.FFProfessionWindow()
+  if ffHooked or not pw or not hooksecurefunc then return end
+  ffHooked = true
+  for _, fn in ipairs({ "Show", "HideWindow", "UseBlizzard", "UseOurs" }) do
+    if type(pw[fn]) == "function" then hooksecurefunc(pw, fn, profTabLater) end
+  end
+  if type(pw.ShowRecipe) == "function" then
+    hooksecurefunc(pw, "ShowRecipe", function(self)
+      -- (an alt's recipe book is read only: not this character's recipe)
+      local id = type(self) == "table" and not self.view and tonumber(self.selected)
+      if id and id ~= ffRecipe then
+        ffRecipe = id
+        UI.FollowRecipe(id)
+      end
+    end)
+  end
+end
+function UI.ForgetFFRecipe() ffRecipe = nil end
+
 function UI.ProfTab()
-  local pf = ProfessionsFrame
+  local pf = ns.ProfFrame()
   if not (pf and pf.GetRight and pf.GetChildren) or ns.db.profTab == false then
     if UI.profTab then UI.profTab:Hide() end
     return
@@ -969,6 +996,13 @@ function UI.ProfTab()
       GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+  -- Blizzard's window or ForeverForge Training's: the tab goes on whichever is showing
+  -- (on the other it would be hidden, or parked off screen with it).
+  if b.host ~= pf then
+    b.host = pf
+    if b.SetParent then b:SetParent(pf) end
+    b:SetFrameStrata(pf:GetFrameStrata() or "MEDIUM")
   end
   -- The first free spot on the window's right edge, from the top down: start where the
   -- first tab goes and step below any other addon's tab in the way. (v0.12 put it below
@@ -1012,7 +1046,7 @@ function UI.SyncProfTab()
 end
 
 function UI.ProfDocked()
-  local pf = ProfessionsFrame
+  local pf = ns.ProfFrame()
   return pf and pf:IsShown() and not panel.undocked and true or false
 end
 
@@ -1052,7 +1086,7 @@ function UI.Layout()
 end
 
 local function place()
-  local pf = ProfessionsFrame
+  local pf = ns.ProfFrame()
   local listX = UI.ListOffset()
   if pf and pf:IsShown() and not panel.undocked then
     panel:ClearAllPoints()
@@ -1351,7 +1385,7 @@ end
 local HOSTS = { prof = "showAtProf", ah = "showAtAH" }
 
 local function hostOpen(host)
-  if host == "prof" then return ProfessionsFrame and ProfessionsFrame:IsShown() or false end
+  if host == "prof" then return ns.ProfFrame() ~= nil end
   return ns.Bridge and ns.Bridge.IsAuctionHouseOpen() or false
 end
 UI.HostOpen = hostOpen
@@ -1480,6 +1514,17 @@ function UI.FollowRecipe(recipeID)
   if panel:IsShown() or UI.AutoOpen("prof") then UI.ShowRecipe(recipeID) else selectRecipe(recipeID) end
 end
 
+-- With ForeverForge Training loaded, the panel waits for a profession window you can see
+-- before opening with it: Training also opens professions out of sight (to read your
+-- recipes for a trade or an alt), and those must not pop the panel up on its own.
+local profOpenPending = false
+function UI.OpenForProf()
+  if not profOpenPending or not hostOpen("prof") then return end
+  profOpenPending = false
+  if not panel then create() end
+  if not panel:IsShown() and UI.AutoOpen("prof") then open() end
+end
+
 -- Show or hide by hand (minimap button, addon menu, /tw).
 function UI.Toggle()
   if not panel then create() end
@@ -1517,8 +1562,10 @@ ns.SafeRegister(f, "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE")
 ns.SafeRegister(f, "ITEM_DATA_LOAD_RESULT", "ADDON_LOADED")
 f:SetScript("OnEvent", function(_, event, name)
   if event == "ADDON_LOADED" then
-    if name == "Blizzard_Professions" then UI.HookProfWindow() end
+    if name == "Blizzard_Professions" or name == "ForeverForge_Training" then UI.HookProfWindow() end
   elseif event == "TRADE_SKILL_CLOSE" then
+    UI.ForgetFFRecipe()
+    profOpenPending = false
     hostClosed("ah")
     -- a frame later, once the profession window is really gone
     later(UI.Redock)
@@ -1529,7 +1576,14 @@ f:SetScript("OnEvent", function(_, event, name)
     UI.ProfTab()
     if C_Timer and C_Timer.After then C_Timer.After(0.3, UI.ProfTab); C_Timer.After(1, UI.ProfTab) end
     hostOpened()
-    if not panel:IsShown() and UI.AutoOpen("prof") then open() end
+    if not panel:IsShown() and UI.AutoOpen("prof") then
+      if ns.FFProfessionWindow() then
+        profOpenPending = true
+        later(UI.OpenForProf)
+      else
+        open()
+      end
+    end
     -- the window shows after this event: dock and fold once it has
     later(UI.Redock)
   else

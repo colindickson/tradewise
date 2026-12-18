@@ -74,7 +74,7 @@ local SETTINGS = {
     tooltip = "Each recipe in the profession window's list shows what one craft earns over selling its mats. Orange with a ? means a reagent has no price, so it's at most that much.",
     set = function() if ns.Tooltip.RefreshRecipeProfits then ns.Tooltip.RefreshRecipeProfits() end end, default = true },
   { key = "bagMarks", kind = "boolean", name = "Mark reagents for your professions in your bags",
-    tooltip = "A green glow and the profession's icon on bag items that one of this character's professions uses. Works with the default bags, BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI and Tukui.",
+    tooltip = "A green glow and the profession's icon on bag items that one of this character's professions uses. Works with the default bags, BetterBags, Baganator, Bagnon, AdiBags, ArkInventory, ElvUI, Tukui and ForeverForge Bags.",
     set = function() if ns.Tooltip.RefreshAllMarks then ns.Tooltip.RefreshAllMarks() end end, default = true },
   { key = "bagVerdict", kind = "boolean", name = "Bag markers say what to do: craft, sell or vendor",
     tooltip = "Instead of marking reagents, mark what to do with each item. Profession icon, green border: one of your recipes earns more than selling it, and you can make it now. Coin, gold border: sell it on the auction house. Vendor icon, grey border: a vendor pays at least what the auction house would after its cut.",

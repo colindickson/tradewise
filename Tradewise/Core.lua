@@ -87,6 +87,35 @@ function ns.Version()
   return (get and get(ADDON, "Version")) or "?"
 end
 
+-- ForeverForge Training's profession window, or nil when that addon isn't loaded.
+function ns.FFProfessionWindow()
+  local T = _G.ForeverForgeTraining
+  local pw = type(T) == "table" and T.ProfessionWindow
+  return type(pw) == "table" and pw or nil
+end
+
+-- Is Blizzard's profession window "open" only because ForeverForge Training parked it?
+-- While its own window is up, Training keeps Blizzard's shown (closing it would end the
+-- trade skill) but see-through and moved far off screen.
+function ns.ProfParked(pf)
+  local T = _G.ForeverForgeTraining
+  local swap = type(T) == "table" and T.Swap
+  if not (swap and swap.IsHidden) then return false end
+  local ok, hidden = pcall(swap.IsHidden, pf)
+  return ok and hidden and true or false
+end
+
+-- The profession window the player is looking at: ForeverForge Training's own
+-- (ForeverForgeProfessionFrame) or Blizzard's ProfessionsFrame. nil when neither is up.
+function ns.ProfFrame()
+  local ff = _G.ForeverForgeProfessionFrame
+  -- in a fight Training can't hide its window and makes it see-through instead
+  if ff and ff.IsShown and ff:IsShown() and not (ff.GetAlpha and ff:GetAlpha() == 0) then return ff end
+  local pf = _G.ProfessionsFrame
+  if pf and pf.IsShown and pf:IsShown() and not ns.ProfParked(pf) then return pf end
+  return nil
+end
+
 local listeners = {}
 function ns.On(event, fn)
   listeners[event] = listeners[event] or {}
