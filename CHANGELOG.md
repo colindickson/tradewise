@@ -30,6 +30,13 @@ GitHub release notes.
   other bag addons, and says which profession window is showing when ForeverForge
   Training is loaded.
 
+### Fixed
+- **Two prices printed over each other in the recipe list with TrainerSpells:**
+  TrainerSpells puts its skill-up chance and profit at the right edge of each recipe in
+  the profession window, where Tradewise's profit and GUIDE / NEXT badge went too.
+  Tradewise's now sit just left of TrainerSpells' text, and the recipe name makes room
+  for both.
+
 ## [0.23.0] - 2026-12-18
 
 ### Removed

@@ -1271,6 +1271,27 @@ do
   T.ProfitButton(btn, { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end })
   assert(not btn.twProfit:IsShown(), "option hides the profit")
   ns.Options.Set("recipeProfit", true)
+  -- TrainerSpells puts its skill-up chance and profit at the row's right edge: ours goes
+  -- left of it, badge included, instead of on top of it
+  do
+    local node = { GetData = function() return { recipeInfo = { recipeID = 8786, name = "Azure Silk Hood" } } end }
+    local ts = widget(); ts.shown = true; ts.GetStringWidth = function() return 70 end
+    local row = widget(); row.tsSkillChance = ts
+    G.BadgeButton(row, node)
+    T.ProfitButton(row, node, true)
+    local bp, fp = row.twGuide.points[#row.twGuide.points], row.twProfit.points[#row.twProfit.points]
+    assert(bp[2] == ts and bp[3] == "LEFT", "GUIDE badge left of TrainerSpells' text")
+    assert(fp[2] == row.twGuide and fp[3] == "LEFT", "profit left of the badge")
+    ns.Options.Set("coach", false); G.BadgeButton(row, node)
+    T.ProfitButton(row, node)
+    fp = row.twProfit.points[#row.twProfit.points]
+    assert(fp[2] == ts and fp[3] == "LEFT", "profit left of TrainerSpells' text")
+    ts.shown = false
+    T.ProfitButton(row, node)
+    fp = row.twProfit.points[#row.twProfit.points]
+    assert(fp[2] == row and fp[3] == "RIGHT", "back at the edge when TrainerSpells shows nothing")
+    ns.Options.Set("coach", true)
+  end
   -- queue view: your queued crafts for this profession
   do
     local Q = ns.Queue

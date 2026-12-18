@@ -367,9 +367,13 @@ function Guides.BadgeButton(button, node)
     b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints()
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.text:SetPoint("CENTER", 0, 0)
-    b:SetPoint("RIGHT", button, "RIGHT", -8, 0)
     button.twGuide = b
   end
+  -- at the row's right edge, or left of another addon's text there (TrainerSpells)
+  local to, point, x = button, "RIGHT", -8
+  if ns.Tooltip and ns.Tooltip.RowRightEdge then to, point, x = ns.Tooltip.RowRightEdge(button) end
+  b:ClearAllPoints()
+  b:SetPoint("RIGHT", to, point, x, 0)
   if tag == "now" then
     b.bg:SetColorTexture(1, 0.82, 0, 0.95); b.text:SetText("|cff1a1000GUIDE|r"); b:SetWidth(46)
   else

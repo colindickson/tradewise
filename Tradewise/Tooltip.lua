@@ -339,6 +339,27 @@ function Tooltip.ProfitText(recipeID)
   return text, res.diff >= 0 and GREEN or RED
 end
 
+-- Where our text on a recipe row ends on the right: the row's right edge, or left of
+-- the skill-up chance and profit that TrainerSpells puts there (button.tsSkillChance),
+-- so the two don't print over each other.
+function Tooltip.RowRightEdge(button)
+  local ts = button and button.tsSkillChance
+  if type(ts) == "table" and ts.IsShown and ts:IsShown() then return ts, "LEFT", -6, ts end
+  return button, "RIGHT", -8, nil
+end
+
+-- Another addon can draw on a row after us in the same moment (TrainerSpells hooks the
+-- same Init): look at the visible rows again a frame later.
+local reflowPending = false
+local function reflowLater()
+  if reflowPending or not (C_Timer and C_Timer.After) then return end
+  reflowPending = true
+  C_Timer.After(0, function()
+    reflowPending = false
+    if Tooltip.RefreshRecipeProfits then Tooltip.RefreshRecipeProfits() end
+  end)
+end
+
 function Tooltip.ProfitButton(button, node, fromInit)
   if not button then return end
   local label = type(button.Label) == "table" and button.Label or nil
@@ -352,6 +373,7 @@ function Tooltip.ProfitButton(button, node, fromInit)
     text, col = Tooltip.ProfitText(info.recipeID)
   end
   local fs = button.twProfit
+  if fromInit then reflowLater() end
   if not text then
     if fs then fs:Hide() end
     if button.__twLabelW and label then pcall(label.SetWidth, label, button.__twLabelW) end
@@ -364,18 +386,22 @@ function Tooltip.ProfitButton(button, node, fromInit)
   end
   fs:ClearAllPoints()
   local badge = button.twGuide
+  local to, point, x, other = Tooltip.RowRightEdge(button)
   if badge and badge.IsShown and badge:IsShown() then
+    badge:ClearAllPoints()
+    badge:SetPoint("RIGHT", to, point, x, 0)
     fs:SetPoint("RIGHT", badge, "LEFT", -4, 0)
   else
-    fs:SetPoint("RIGHT", button, "RIGHT", -8, 0)
+    fs:SetPoint("RIGHT", to, point, x, 0)
   end
   fs:SetText(text)
   fs:SetTextColor(col[1], col[2], col[3])
   fs:Show()
-  -- keep the recipe name clear of the number
+  -- keep the recipe name clear of the number (and of the other addon's text)
   if button.__twLabelW and label then
     local tw = (fs.GetStringWidth and fs:GetStringWidth()) or 50
-    local room = button.__twLabelW - tw - ((badge and badge.IsShown and badge:IsShown()) and 50 or 4)
+    local ow = other and other.GetStringWidth and (other:GetStringWidth() or 0) + 6 or 0
+    local room = button.__twLabelW - tw - ow - ((badge and badge.IsShown and badge:IsShown()) and 50 or 4)
     if room > 60 then pcall(label.SetWidth, label, room) end
   end
 end
