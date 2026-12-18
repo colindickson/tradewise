@@ -431,8 +431,6 @@ local function trackedItems()
       if not ns.Prices.IsVendorItem(rg.itemID) then items[rg.itemID] = true end
     end
   end
-  -- everything you've gathered, so the gathering meter has a long-term average
-  for itemID in pairs(ns.db.gatherSeen or {}) do items[itemID] = true end
   return items
 end
 

@@ -203,28 +203,6 @@ for d = today - 7, today do
   end
 end
 
-if SCENE == "gather" or SCENE == "gathermini" then
-  -- a farming session in progress: herbs and ore, 45 minutes in
-  local G = ns.Gather
-  local gathered = {
-    { 2447, "Peacebloom", 52, 38 }, { 765, "Silverleaf", 41, 30 }, { 785, "Mageroyal", 22, 145 },
-    { 2449, "Earthroot", 18, 60 }, { 2770, "Copper Ore", 24, 70 }, { 2835, "Rough Stone", 30, 12 },
-    { 2771, "Tin Ore", 6, 160 }, { 774, "Malachite", 2, 90 },
-  }
-  local farm = G.NewSession(NOW - 2712); farm.kind = "farm"; farm.zone = "The Barrens"
-  for _, g in ipairs(gathered) do
-    ITEMS[g[1]] = { g[2], 1, 0 }; g[4] = g[4] * 6; current[g[1]] = math.floor(g[4] * 1.12)
-    history[g[1]] = {}
-    for d = today - 20, today do history[g[1]][d] = { low = g[4] + ((d * 7) % 5) - 2, high = g[4] + 6, qty = 50 } end
-    farm.items[g[1]] = g[3]
-  end
-  farm.nodes, farm.byProf = 47, { Herbalism = 36, Mining = 11 }
-  G.Data().farm = farm
-  ns.db.gatherPoint = { "TOPLEFT", "TOPLEFT", 16, -16 }
-  ns.db.gatherMini = SCENE == "gathermini"
-  G.Show()
-  UIParent.w, UIParent.h = 300, 360
-end
 local BOOK = SCENE == "best" or SCENE == "queue" or SCENE == "level" or SCENE == "home" or SCENE == "guide"
 if BOOK then
   UIParent.w = 1400
@@ -306,8 +284,8 @@ if COACH then
   UIParent.w, UIParent.h = 700, 420
 end
 if COACH then
-elseif SCENE == "home" then ns.UI.Toggle() elseif SCENE ~= "gather" and SCENE ~= "gathermini" then ns.UI.ShowRecipe(8786) end
-if SCENE ~= "panel" and SCENE ~= "gather" and SCENE ~= "gathermini" and not COACH and SCENE ~= "compact" and not BOOK then ns.Chart.Toggle(true) end
+elseif SCENE == "home" then ns.UI.Toggle() else ns.UI.ShowRecipe(8786) end
+if SCENE ~= "panel" and not COACH and SCENE ~= "compact" and not BOOK then ns.Chart.Toggle(true) end
 if SCENE == "line" then ns.db.chartMode = "line"; ns.Chart.Refresh() end
 if SCENE == "candles" or SCENE == "line" then
   -- the Bolt of Silk Cloth tab

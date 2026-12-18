@@ -3,7 +3,7 @@ std = "lua51"
 max_line_length = false
 codes = true
 
-exclude_files = { "tests/", "price-share/", ".release/" }
+exclude_files = { "tests/", ".release/" }
 
 ignore = {
   "212", -- unused argument: WoW callbacks get (self, event, ...) whether we use them or not

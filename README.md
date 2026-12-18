@@ -1,6 +1,6 @@
 # Tradewise
 
-**Your crafting advisor for World of Warcraft: Forever.** Tradewise tells you whether to craft with the mats in your bags or sell them raw, ranks every recipe you know by profit, plans a crafting session with a shopping list, works out the cheapest way to level a profession, follows built-in 1-300 leveling guides, measures what your gathering earns per hour, and learns from your own auction sales. Prices come from [Auctionator](#auctionator-integration) scans.
+**Your crafting advisor for World of Warcraft: Forever.** Tradewise tells you whether to craft with the mats in your bags or sell them raw, ranks every recipe you know by profit, plans a crafting session with a shopping list, works out the cheapest way to level a profession, follows built-in 1-300 leveling guides, and learns from your own auction sales. Prices come from [Auctionator](#auctionator-integration) scans.
 
 The slash command is `/tw`.
 
@@ -16,7 +16,6 @@ The slash command is `/tw`.
 - [Craft queue and restock](#craft-queue-and-restock)
 - [Leveling planner, guides and coach](#leveling-planner-guides-and-coach)
 - [Will it sell? Sales tracking](#will-it-sell-sales-tracking)
-- [Gathering meter](#gathering-meter)
 - [Tooltips and bag markers](#tooltips-and-bag-markers)
 - [Price trends](#price-trends)
 - [Where prices come from](#where-prices-come-from)
@@ -26,7 +25,6 @@ The slash command is `/tw`.
 - [How the math works](#how-the-math-works)
 - [Saved data](#saved-data)
 - [Troubleshooting and known limits](#troubleshooting-and-known-limits)
-- [Shared auction house prices (price-share)](#shared-auction-house-prices-price-share)
 - [Development](#development)
 
 ## Requirements
@@ -80,7 +78,7 @@ Tradewise is one window. Its right half is the panel (a recipe's verdict, or its
 
 - **With your windows:** the window opens with the profession window and the auction house, and closes when they close. If you close the panel yourself while one of them is open, it stops opening with that window. Open it again with the minimap button or `/tw` and it comes back next time. Both are checkboxes in [Options](#options) (Windows).
 - **Profession window tab:** a silk-icon tab on the right edge of the profession window, under any side tabs already there (such as other addons'), shows or hides the panel. It lights up while the panel is open.
-- **Minimap button:** left-click shows or hides the panel, shift-click opens Best crafts, ctrl-click opens the gathering meter, right-click opens the options. Drag it around the minimap edge. `/tw minimap` or the options hide it.
+- **Minimap button:** left-click shows or hides the panel, shift-click opens Best crafts, right-click opens the options. Drag it around the minimap edge. `/tw minimap` or the options hide it.
 - **Addon menu by the minimap** (the addon compartment): the same clicks as the minimap button.
 - **Slash commands:** `/tw` and friends, see [Slash commands](#slash-commands).
 
@@ -269,19 +267,6 @@ Tradewise keeps a per-character log of your auctions so profit numbers reflect w
 - **Days left** (Queue view) is how long what you have and have listed takes to sell at that rate.
 - **Sell-through** in the panel's notes counts sales against expiries. Cancels aren't counted as failed sales (cancelling to repost is normal), but their deposits are counted as lost.
 
-## Gathering meter
-
-Shows what your gathering earns in gold per hour. Open it with `/tw gather` or ctrl-click on the minimap button. It also pops up by itself when you gather. If you close it, it stays closed until you log in again.
-
-- **Background tracking:** everything you gather is counted all day, and the meter shows **Today**. Gold per hour uses your gathering time only: gaps longer than 3 minutes count as breaks.
-- **Farming sessions:** **Start farming** (or `/tw farm`) starts a timed session, with **Pause** and **Stop** (`/tw farm pause`, `/tw farm stop`; plain `/tw farm` while farming also stops). Stopping prints a summary in chat and saves the session. Logging out pauses a running session.
-- **Today and Farming tabs:** while a session runs, two tabs switch between the session and everything you've gathered today. Today keeps counting whether you're farming or not.
-- **History:** hover it to see your last sessions and the last 7 days of gathering.
-- **Minimized:** the **-** button shrinks the meter to a small bar with just your gold per hour (a green dot while farming, orange when paused). Click the bar to expand it, right-click to hide it, drag to move it. It remembers which size you used last.
-- **What counts:** loot from Herb Gathering, Mining, Skinning and Fishing (stones, gems and other bonus items included), plus herbs, ore and leather looted without a cast. Disenchanting doesn't count. An option also counts cloth, meat and elementals from mobs.
-- **Prices:** by default each item is valued at its **long-term typical** auction price, the median of the last 30 days, so a few unusual days don't move it. It uses Auctionator's history plus Tradewise's own log. Click the prices line to switch to the **latest** price. Auction prices are shown after the auction house cut. Items with no auction price use the vendor price. Hover an item to see its price and where it came from.
-- New items you gather are added to Tradewise's price log from your next Auctionator scan, so their long-term price gets better over time.
-
 ## Tooltips and bag markers
 
 Item tooltips are short by default: the sell-raw price, the best recipe for a material and what each unit earns there, what crafting adds for a crafted item, the price trend in a few words, and the Used by line. **Hold Shift** to see the full details below. Linked items (the tooltip that stays open when you click a link) and recipes in the profession window always show the full details, and an option shows them everywhere.
@@ -356,11 +341,6 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | | Match ElvUI's look (when ElvUI is loaded) | On |
 | Leveling guide | Coach in the profession window | On |
 | | Select the guide's recipe when I open a profession | On |
-| Gathering meter | Track gathering in the background | On |
-| | Show the meter when I gather | On |
-| | Value gathering at latest prices (off = long-term typical) | Off |
-| | Days in the long-term price, 7-90 | 30 |
-| | Also count cloth, meat and elementals from mobs | Off |
 | Tooltips | Add Tradewise lines to item tooltips | On |
 | | Always show the full details (off = short, Shift for more) | Off |
 | | Show which professions use a reagent | On |
@@ -382,10 +362,6 @@ Esc > Options > AddOns > Tradewise, or `/tw options`. Changes apply right away.
 | `/tw queue` | Open Best crafts on the Queue view. |
 | `/tw level` (or `leveling`) | Open Best crafts on the Leveling view. |
 | `/tw find <recipe name>` | Open a learned recipe in the panel. |
-| `/tw gather` (or `meter`) | Show or hide the gathering meter. |
-| `/tw farm` | Start a farming session (stops it if one is running). |
-| `/tw farm pause` (or `resume`) | Pause or resume the session. |
-| `/tw farm stop` | Stop the session and print a summary. |
 | `/tw options` (or `config`, `settings`) | Open the options. |
 | `/tw capital` / `/tw goblin` | Use the 5% or 15% auction house cut. |
 | `/tw bank` | Toggle counting bank items (and say how old the snapshot is). |
@@ -414,8 +390,8 @@ For N crafts, with the auction house cut at 5% (capital) or 15% (goblin):
 
 Everything is saved in one saved variable, `TradewiseDB`, in your `WTF` folder. Updating or reinstalling the addon never touches it.
 
-- **Account-wide:** settings, learned recipes, typed prices, vendor prices seen by any character, Tradewise's price log and the list of gathered items.
-- **Per character:** bank snapshot, cheapest vendor prices, auction log, craft queue, restock targets, profession skill levels and gathering history.
+- **Account-wide:** settings, learned recipes, typed prices, vendor prices seen by any character, and Tradewise's price log.
+- **Per character:** bank snapshot, cheapest vendor prices, auction log, craft queue, restock targets, and profession skill levels.
 
 ## Troubleshooting and known limits
 
@@ -434,10 +410,6 @@ Tradewise is tested outside the game against a fake WoW API (see [Development](#
 
 Report bugs at [GitHub issues](https://github.com/colindickson/tradewise/issues), with the output of `/tw debug` where it helps.
 
-## Shared auction house prices (price-share)
-
-`price-share/` is a separate, optional Node server (no dependencies) where players upload their `Auctionator.lua` and get it back with prices and price history merged across everyone on the same ruleset and faction. More shared history means better charts and trends in Tradewise. See [price-share/README.md](price-share/README.md) to run it.
-
 ## Development
 
 ```
@@ -445,7 +417,6 @@ Tradewise/        the addon (Tradewise.toc lists the load order)
 tests/            Lua 5.1 tests against a fake WoW API
 scripts/          test, version check, changelog and local packaging helpers
 installer/        Windows installer for the release zip
-price-share/      Auctionator price-sharing server (separate Node app)
 .pkgmeta          release packaging (BigWigs packager)
 .luacheckrc       lint config, including the WoW API globals the addon uses
 ```
@@ -453,14 +424,14 @@ price-share/      Auctionator price-sharing server (separate Node app)
 ### Tests and lint
 
 - **All tests:** `scripts/test.sh` (needs `lua5.1`). It runs every `tests/test_*.lua`, the smoke test and the renderer.
-- **Unit tests:** the profit math, money formatting and price parsing (`tests/test_calc.lua`, hand-worked cases plus 20,000 random cases checked against a separately written formula), price trends (`test_trends.lua`), sales tracking (`test_sales.lua`), the gathering meter (`test_gather.lua`) and leveling guides (`test_guides.lua`).
+- **Unit tests:** the profit math, money formatting and price parsing (`tests/test_calc.lua`, hand-worked cases plus 20,000 random cases checked against a separately written formula), price trends (`test_trends.lua`), sales tracking (`test_sales.lua`) and leveling guides (`test_guides.lua`).
 - **Smoke test:** `lua5.1 tests/smoke.lua` loads every file against a fake WoW API and exercises the panel, tooltips, slash commands, vendor learning and the Auctionator refresh.
 - **Renderer:** `lua5.1 tests/render.lua out.html <scene>` draws the real panel and chart code into an HTML page through a fake frame API that tracks anchors and sizes. Scenes: `candles`, `margin`, `line`, `empty`, `best`, `queue`, `level`, `home`.
 - **Lint:** `luacheck Tradewise` (install with `luarocks install luacheck`).
 
 ### CI
 
-GitHub Actions runs on every push to `main` and every pull request: luacheck, the version check (`scripts/version.sh`) and tests, a syntax check of the price-share server, and a zip build with both the BigWigs packager and `scripts/package.sh`, which must hold the same files. The rendered panels and the zip are uploaded as build artifacts.
+GitHub Actions runs on every push to `main` and every pull request: luacheck, the version check (`scripts/version.sh`) and tests, and a zip build with both the BigWigs packager and `scripts/package.sh`, which must hold the same files. The rendered panels and the zip are uploaded as build artifacts.
 
 ### Releasing
 

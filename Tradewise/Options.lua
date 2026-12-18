@@ -40,11 +40,11 @@ local SETTINGS = {
     tooltip = "A Tradewise button on the right edge of the profession window, under its other tabs, that shows or hides the panel.",
     set = function() ns.UI.ProfTab() end, default = true },
   { key = "minimapButton", kind = "boolean", name = "Show minimap button",
-    tooltip = "Left-click shows or hides the panel, shift-click opens Best crafts, ctrl-click the gathering meter, right-click opens these options. Drag it around the minimap.",
+    tooltip = "Left-click shows or hides the panel, shift-click opens Best crafts, right-click opens these options. Drag it around the minimap.",
     get = function() return not ns.db.minimap.hide end,
     set = function(v) ns.db.minimap.hide = not v; Options.UpdateMinimap() end, default = true },
   { key = "uiScale", kind = "number", name = "Window size (%)", min = 70, max = 130, step = 5,
-    tooltip = "Makes the panel, Best crafts, the chart and the gathering meter bigger or smaller, without changing the rest of your UI.",
+    tooltip = "Makes the panel, Best crafts and the chart bigger or smaller, without changing the rest of your UI.",
     set = function() if ns.UI and ns.UI.ApplyScale then ns.UI.ApplyScale() end end, default = 100 },
   { key = "compact", kind = "boolean", name = "Compact panel",
     tooltip = "One line per reagent and the verdict in the line under the title, without the bars, sparklines and notes. The - / + button beside ? in the panel switches too.",
@@ -61,22 +61,6 @@ local SETTINGS = {
     set = function() if ns.Guides.Coach then ns.Guides.Coach.Refresh() end end, default = true },
   { key = "coachSelect", kind = "boolean", name = "Select the guide's recipe when I open a profession",
     tooltip = "Picks the guide's current recipe in the profession window each time you open it.", default = true },
-  { header = "Gathering meter" },
-  { key = "gatherIdle", kind = "boolean", name = "Track gathering in the background",
-    tooltip = "Count herbs, ore, leather and fish you gather all day, so the meter shows today's gold per hour even when you haven't pressed Start farming.",
-    set = function() ns.Gather.Refresh() end, default = true },
-  { key = "gatherAutoShow", kind = "boolean", name = "Show the meter when I gather",
-    tooltip = "The meter pops up when you gather something. Closing it keeps it closed until you log in again (/tw gather opens it any time).",
-    default = true },
-  { key = "gatherLatest", kind = "boolean", name = "Value gathering at latest prices",
-    tooltip = "Off: each item's long-term typical (median) auction price (steadier). On: its latest price. You can also click the prices line on the meter.",
-    get = function() return ns.db.gatherPrice == "latest" end,
-    set = function(v) ns.db.gatherPrice = v and "latest" or "avg"; ns.Gather.ClearCache(); ns.Gather.Refresh() end, default = false },
-  { key = "gatherAvgDays", kind = "number", name = "Days in the long-term price", min = 7, max = 90, step = 1,
-    tooltip = "How many days of price history the typical price covers. Auctionator keeps about 3 weeks; Tradewise logs the items you gather for up to 120 days.",
-    set = function() ns.Gather.ClearCache(); ns.Gather.Refresh() end, default = 30 },
-  { key = "gatherMobMats", kind = "boolean", name = "Also count cloth, meat and elementals from mobs",
-    tooltip = "Count trade goods that drop from mobs, not just what you gather from nodes, skin or fish.", default = false },
   { header = "Tooltips" },
   { key = "tooltips", kind = "boolean", name = "Add Tradewise lines to item tooltips",
     tooltip = "Best uses for materials, and craft-vs-sell for crafted items and recipes.", default = true },
@@ -256,7 +240,6 @@ ns.On("READY", Options.Register)
 function Tradewise_OnAddonCompartmentClick(_, button)
   local mouse = type(button) == "table" and button.buttonName or button
   if mouse == "RightButton" then Options.Open()
-  elseif IsControlKeyDown and IsControlKeyDown() and ns.Gather then ns.Gather.Toggle()
   elseif IsShiftKeyDown and IsShiftKeyDown() and ns.Best then ns.Best.Toggle()
   else ns.UI.Toggle() end
 end
@@ -268,7 +251,6 @@ function Tradewise_OnAddonCompartmentEnter(_, frame)
   GameTooltip:SetText(TITLE)
   GameTooltip:AddLine("Left-click: show or hide the panel", 1, 1, 1)
   GameTooltip:AddLine("Shift-click: best crafts", 1, 1, 1)
-  GameTooltip:AddLine("Ctrl-click: gathering meter", 1, 1, 1)
   GameTooltip:AddLine("Right-click: options", 1, 1, 1)
   if owner == Options.minimapButton then GameTooltip:AddLine("Drag: move this button", 0.6, 0.6, 0.6) end
   GameTooltip:Show()
