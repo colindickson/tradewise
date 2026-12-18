@@ -9,6 +9,15 @@ GitHub release notes.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-18
+
+### Removed
+- **Gathering meter:** the gold-per-hour window for herbs, ore, leather and fish, its
+  farming sessions, `/tw gather` and `/tw farm`, ctrl-click on the minimap button, and its
+  options are gone. Its saved settings and gathering history are cleared on your next login.
+- **price-share server:** the optional Node server for pooling `Auctionator.lua` price
+  data between players is no longer part of the project.
+
 ## [0.22.3] - 2026-12-05
 
 ### Fixed

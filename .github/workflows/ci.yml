@@ -44,20 +44,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  price-share:
-    name: price-share server (syntax)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 20
-      - name: Check JavaScript parses
-        run: |
-          for f in price-share/server.js price-share/lib/*.js price-share/test/*.js; do
-            node --check "$f"
-          done
-
   package:
     name: Build zip
     runs-on: ubuntu-latest

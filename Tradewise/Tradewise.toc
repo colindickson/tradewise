@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Tradewise
-## Notes: Your crafting advisor: craft-it-or-sell-the-mats verdicts, best crafts, a craft queue, leveling costs, a gathering gold-per-hour meter, sales and price charts, from Auctionator prices and your bags.
-## Version: 0.22.3
+## Notes: Your crafting advisor: craft-it-or-sell-the-mats verdicts, best crafts, a craft queue, leveling costs, sales and price charts, from Auctionator prices and your bags.
+## Version: 0.23.0
 ## Author: Colin
 ## OptionalDeps: Auctionator
 ## SavedVariables: TradewiseDB
@@ -25,7 +25,6 @@ Guides.lua
 UI.lua
 Chart.lua
 Best.lua
-Gather.lua
 ReagentUses.lua
 Tooltip.lua
 AuctionatorBridge.lua

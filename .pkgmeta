@@ -16,7 +16,6 @@ move-folders:
 
 ignore:
   - tests
-  - price-share
   - installer
   - scripts
   - render-out

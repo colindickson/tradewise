@@ -43,13 +43,6 @@ local defaults = {
   minimap = {},           -- minimap button: { angle = degrees, hide = true/false }
   coach = true,           -- leveling guide in the profession window: badges, bar, toasts
   coachSelect = true,     -- select the guide's recipe when the profession window opens
-  gatherIdle = true,      -- gathering meter: track gathering in the background (today's totals)
-  gatherAutoShow = true,  -- gathering meter: pop up when you gather (until you close it that login)
-  gatherPrice = "avg",    -- gathering meter: "avg" (long-term average) or "latest"
-  gatherAvgDays = 30,     -- gathering meter: days in the long-term average
-  gatherMobMats = false,  -- gathering meter: also count cloth, meat and elementals from mobs
-  gatherSeen = {},        -- [itemID] = true, items you've gathered (their prices get logged)
-  gather = {},            -- ["Name-Realm"] = { days, farm, history } (see Gather.lua)
 }
 
 function ns.CharKey()
@@ -112,6 +105,9 @@ f:SetScript("OnEvent", function(self, event, name)
   ns.db = TradewiseDB
   -- v0.4: bank contents are now remembered, so count them by default (once).
   if not ns.db.bankDefaultSet then ns.db.includeBank = true; ns.db.bankDefaultSet = true end
+  -- v0.23: the gathering meter is gone; drop its settings and history.
+  for _, k in ipairs({ "gatherIdle", "gatherAutoShow", "gatherPrice", "gatherAvgDays", "gatherMobMats",
+    "gatherSeen", "gather", "gatherView", "gatherPoint", "gatherMini" }) do ns.db[k] = nil end
   self:UnregisterEvent("ADDON_LOADED")
   ns.Fire("READY")
 end)
@@ -160,16 +156,7 @@ SlashCmdList.TRADEWISE = function(msg)
     ns.db.minimap.hide = not ns.db.minimap.hide
     if ns.Options.UpdateMinimap then ns.Options.UpdateMinimap() end
     ns.Print("minimap button " .. (ns.db.minimap.hide and "hidden (/tw minimap brings it back)" or "shown"))
-  elseif cmd == "gather" or cmd == "meter" then
-    ns.Gather.Toggle()
-  elseif cmd == "farm" then
-    local sub = (rest or ""):lower()
-    if sub == "pause" or sub == "resume" then ns.Gather.Pause()
-    elseif sub == "stop" or (sub == "" and ns.Gather.Farm()) then ns.Gather.Stop()
-    else ns.Gather.Start() end
-  elseif cmd == "clear" then
-    wipe(ns.db.overrides); ns.Fire("REFRESH"); ns.Print("cleared all typed-in prices")
   else
-    ns.Print("commands: /tw (show panel), /tw options, /tw best | queue | level, /tw start, /tw gather, /tw farm [pause | stop], /tw find <recipe>, /tw capital | goblin, /tw bank, /tw tooltips, /tw minimap, /tw clear, /tw resetpos, /tw version, /tw debug")
+    ns.Print("commands: /tw (show panel), /tw options, /tw best | queue | level, /tw start, /tw find <recipe>, /tw capital | goblin, /tw bank, /tw tooltips, /tw minimap, /tw clear, /tw resetpos, /tw version, /tw debug")
   end
 end
